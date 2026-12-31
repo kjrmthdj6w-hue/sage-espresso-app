@@ -1,0 +1,1536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Sage Dial-In">
+<title>Sage Dial-In</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#f5f2ed">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+  :root {
+    --bg: #f5f2ed;
+    --card: #ffffff;
+    --text: #241e1a;
+    --muted: #70665f;
+    --accent: #8b5a2b;
+    --accent-hover: #6f4620;
+    --accent-soft: #f7efe6;
+    --border: #e5dfd7;
+    --success: #2e7d32;
+    --success-bg: #e8f5e9;
+    --warn: #c76b00;
+    --warn-bg: #fff3e0;
+    --fast: #1565c0;
+    --fast-bg: #e3f2fd;
+    --danger: #c62828;
+    --danger-bg: #fbe9e7;
+    --nav-height: 68px;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: env(safe-area-inset-top) 14px calc(var(--nav-height) + env(safe-area-inset-bottom) + 24px) 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  .container {
+    max-width: 680px;
+    margin: 0 auto;
+  }
+  header {
+    padding: 14px 4px 12px 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+  header .sub {
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .pill-count {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 0.78rem;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid #e6d5c3;
+  }
+
+  /* Tab Views */
+  .tab-view {
+    display: none;
+    animation: fadeIn 0.16s ease;
+  }
+  .tab-view.active {
+    display: block;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Cards */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 8px rgba(36, 30, 26, 0.04);
+  }
+  .card-title {
+    margin: 0 0 12px 0;
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* Form Controls - 16px font prevents iOS Safari auto-zoom */
+  .form-group {
+    margin-bottom: 12px;
+  }
+  label {
+    display: block;
+    font-weight: 600;
+    font-size: 0.84rem;
+    margin-bottom: 5px;
+    color: var(--text);
+  }
+  .hint {
+    font-weight: 400;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+  input, select {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 16px;
+    color: var(--text);
+    background: #fff;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  select {
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2370665f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 16px;
+    padding-right: 32px;
+  }
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(139, 90, 43, 0.12);
+  }
+  .row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  /* Buttons */
+  button {
+    background-color: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    padding: 13px 16px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    width: 100%;
+    min-height: 46px;
+    transition: transform 0.08s ease, background-color 0.15s ease;
+  }
+  button:active {
+    transform: scale(0.985);
+  }
+  button.secondary {
+    background-color: #ede8e0;
+    color: var(--text);
+    font-size: 0.9rem;
+    padding: 10px 14px;
+    min-height: 40px;
+  }
+  button.danger-btn {
+    background-color: var(--danger-bg);
+    color: var(--danger);
+    font-size: 0.84rem;
+    padding: 8px 12px;
+    min-height: 36px;
+    width: auto;
+  }
+
+  /* Compact Sticky-Style Mobile Stopwatch */
+  .timer-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 10px rgba(36, 30, 26, 0.05);
+  }
+  .timer-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .timer-display {
+    font-variant-numeric: tabular-nums;
+    font-size: 2.35rem;
+    font-weight: 800;
+    color: var(--text);
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+  .timer-display.in-zone { color: var(--success); }
+  .timer-display.over-zone { color: var(--warn); }
+  .timer-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .btn-start {
+    background-color: var(--success);
+    width: auto;
+    min-width: 112px;
+    padding: 11px 16px;
+  }
+  .btn-stop {
+    background-color: var(--danger);
+    width: auto;
+    min-width: 112px;
+    padding: 11px 16px;
+  }
+  .btn-reset {
+    background-color: #ede8e0;
+    color: var(--text);
+    width: auto;
+    padding: 11px 14px;
+  }
+  .timer-sub {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .progress-track {
+    width: 100%;
+    height: 8px;
+    background: #ebe6df;
+    border-radius: 999px;
+    overflow: hidden;
+    position: relative;
+  }
+  .progress-sweet-zone {
+    position: absolute;
+    left: 62.5%; /* 25s of 40s */
+    width: 12.5%; /* 25-30s */
+    height: 100%;
+    background: rgba(46, 125, 50, 0.28);
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.08s linear, background-color 0.2s ease;
+  }
+
+  /* Recommendation Box */
+  .prediction-box {
+    background: var(--accent-soft);
+    border: 1px solid #e6d5c3;
+    border-radius: 14px;
+    padding: 14px;
+    margin-top: 14px;
+  }
+  .prediction-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    text-align: center;
+    margin: 10px 0;
+  }
+  .metric {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 4px;
+  }
+  .metric .val {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--accent);
+  }
+  .metric .lbl {
+    font-size: 0.72rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .confidence-badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+  }
+  .conf-high { background: var(--success-bg); color: var(--success); }
+  .conf-med { background: var(--warn-bg); color: var(--warn); }
+  .conf-low { background: #f3e5f5; color: #6a1b9a; }
+  .reasoning {
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin: 6px 0 10px 0;
+  }
+
+  /* Chart Container */
+  .chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .chart-select {
+    width: auto;
+    padding: 7px 30px 7px 10px;
+    font-size: 14px;
+    border-radius: 8px;
+  }
+  .svg-wrap {
+    width: 100%;
+    overflow: hidden;
+    background: #fcfaf7;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px;
+  }
+  .chart-legend {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: 0.76rem;
+    color: var(--muted);
+    margin-top: 8px;
+    justify-content: center;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  /* Mobile Shot Cards List */
+  .shot-item {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 10px;
+    background: #fff;
+  }
+  .shot-item-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .shot-bean {
+    font-weight: 700;
+    font-size: 0.96rem;
+    color: var(--text);
+  }
+  .shot-meta {
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .shot-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    background: #faf8f5;
+    border-radius: 8px;
+    padding: 8px 6px;
+    text-align: center;
+    margin-bottom: 8px;
+  }
+  .s-stat .v {
+    font-weight: 700;
+    font-size: 0.92rem;
+    color: var(--text);
+  }
+  .s-stat .l {
+    font-size: 0.68rem;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .shot-item-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .status-pill {
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+  .st-sweet { background: var(--success-bg); color: var(--success); }
+  .st-fast { background: var(--fast-bg); color: var(--fast); }
+  .st-slow { background: var(--warn-bg); color: var(--warn); }
+
+  /* Backup Toolbar */
+  .backup-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  /* Bottom Navigation Bar (iOS Tab Bar Style) */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: calc(var(--nav-height) + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    z-index: 100;
+  }
+  .nav-btn {
+    background: none;
+    border: none;
+    border-radius: 0;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 6px 4px;
+    min-height: auto;
+    font-size: 0.72rem;
+    font-weight: 600;
+  }
+  .nav-btn:active {
+    transform: none;
+    background: rgba(139, 90, 43, 0.06);
+  }
+  .nav-btn.active {
+    color: var(--accent);
+  }
+  .nav-icon {
+    font-size: 1.25rem;
+    line-height: 1;
+  }
+
+  /* Toast Notification */
+  .toast {
+    position: fixed;
+    top: calc(env(safe-area-inset-top) + 14px);
+    left: 50%;
+    transform: translateX(-50%) translateY(-80px);
+    background: #241e1a;
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+    z-index: 200;
+    transition: transform 0.25s ease;
+    white-space: nowrap;
+  }
+  .toast.show {
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast">Saved!</div>
+
+<div class="container">
+  <header>
+    <div>
+      <h1>Sage Dial-In Trainer</h1>
+      <div class="sub">Touch Impress + IMS 18–22g</div>
+    </div>
+    <div class="pill-count" id="headerCount">0 shots</div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- TAB 1: DIAL IN & TIMER                                    -->
+  <!-- ========================================================= -->
+  <div id="tab-brew" class="tab-view active">
+    <!-- Stopwatch -->
+    <div class="timer-card">
+      <div class="timer-top">
+        <div class="timer-display" id="timerDisplay">00.0s</div>
+        <div class="timer-actions">
+          <button type="button" id="timerToggleBtn" class="btn-start" onclick="toggleTimer()">Start</button>
+          <button type="button" class="btn-reset" onclick="resetTimer()">Reset</button>
+        </div>
+      </div>
+      <div class="timer-sub" id="timerStatus">Aim for <strong>25.0s – 30.0s</strong> • Auto-fills time below</div>
+      <div class="progress-track">
+        <div class="progress-sweet-zone"></div>
+        <div class="progress-fill" id="timerProgress"></div>
+      </div>
+    </div>
+
+    <!-- Log & Train Card -->
+    <div class="card">
+      <div class="card-title">
+        <span>Log Shot &amp; Teach Model</span>
+        <span class="hint" id="targetOutBadge">Out: 37.0g</span>
+      </div>
+      <form id="shotForm" onsubmit="saveShot(event)">
+        <div class="row-2">
+          <div class="form-group">
+            <label for="logRoaster">Roaster</label>
+            <input type="text" id="logRoaster" required placeholder="e.g. Rave">
+          </div>
+          <div class="form-group">
+            <label for="logCoffee">Coffee Name</label>
+            <input type="text" id="logCoffee" required placeholder="e.g. Signature">
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="form-group">
+            <label for="logRoast">Roast Level</label>
+            <select id="logRoast" onchange="onLogRoastChange()">
+              <option value="Light">Light</option>
+              <option value="Medium-Light">Medium-Light</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="Medium-Dark">Medium-Dark</option>
+              <option value="Dark">Dark</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="logRatio">Fixed Roast Ratio (1 : X)</label>
+            <input type="number" inputmode="decimal" step="0.05" min="1.0" max="4.0" id="logRatio" required value="2.00" readonly aria-readonly="true">
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="form-group">
+            <label for="logDose">Beans In (g)</label>
+            <input type="number" inputmode="decimal" step="0.1" min="10" max="25" id="logDose" required placeholder="18.5" oninput="updateTargetOut()">
+          </div>
+          <div class="form-group">
+            <label for="logGrind">Grind (1–30)</label>
+            <input type="number" inputmode="numeric" step="1" min="1" max="30" id="logGrind" required placeholder="13">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="logTime">Extraction Time (seconds)</label>
+          <input type="number" inputmode="decimal" step="0.1" min="5" max="90" id="logTime" required placeholder="Auto-filled by timer or type">
+        </div>
+        <button type="submit">Save Shot &amp; Backup</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- TAB 2: PREDICT NEW BEANS                                  -->
+  <!-- ========================================================= -->
+  <div id="tab-predict" class="tab-view">
+    <div class="card">
+      <div class="card-title">Recommend Settings for New Beans</div>
+      <div class="row-2">
+        <div class="form-group">
+          <label for="predRoaster">Roaster <span class="hint">(opt)</span></label>
+          <input type="text" id="predRoaster" placeholder="e.g. Square Mile" oninput="generatePrediction()">
+        </div>
+        <div class="form-group">
+          <label for="predCoffee">Coffee <span class="hint">(opt)</span></label>
+          <input type="text" id="predCoffee" placeholder="e.g. Red Brick" oninput="generatePrediction()">
+        </div>
+      </div>
+      <div class="row-2">
+        <div class="form-group">
+          <label for="predRoast">Roast Level</label>
+          <select id="predRoast" onchange="onPredRoastChange()">
+            <option value="Light">Light</option>
+            <option value="Medium-Light">Medium-Light</option>
+            <option value="Medium" selected>Medium</option>
+            <option value="Medium-Dark">Medium-Dark</option>
+            <option value="Dark">Dark</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="predRatio">Fixed Roast Ratio (1 : X)</label>
+          <input type="number" inputmode="decimal" step="0.05" min="1.0" max="4.0" id="predRatio" value="2.00" readonly aria-readonly="true">
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="predDose">Known Green-Zone Dose (g) <span class="hint">(leave blank to estimate)</span></label>
+        <input type="number" inputmode="decimal" step="0.1" id="predDose" placeholder="Auto-estimate from roast" oninput="generatePrediction()">
+      </div>
+
+      <div id="predictionOutput" class="prediction-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+          <strong style="font-size:0.92rem;">Suggested Starting Recipe</strong>
+          <span id="confBadge" class="confidence-badge conf-low">Baseline</span>
+        </div>
+        <div class="prediction-metrics">
+          <div class="metric">
+            <div class="val" id="recGrind">13</div>
+            <div class="lbl">Grind Level</div>
+          </div>
+          <div class="metric">
+            <div class="val" id="recDose">18.8g</div>
+            <div class="lbl">Beans In</div>
+          </div>
+          <div class="metric">
+            <div class="val" id="recYield">37.6g</div>
+            <div class="lbl" id="recYieldLbl">Out (1:2.0)</div>
+          </div>
+        </div>
+        <p class="reasoning" id="recReasoning"></p>
+        <button type="button" onclick="copyPredictionToLog()">Load into Timer &amp; Logger &rarr;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- TAB 3: SAVED SHOTS & GRAPH                                -->
+  <!-- ========================================================= -->
+  <div id="tab-history" class="tab-view">
+    <!-- Interactive SVG Chart Card -->
+    <div class="card">
+      <div class="chart-header">
+        <span class="card-title" style="margin:0;">Results Graph</span>
+        <select id="chartMode" class="chart-select" onchange="renderChart()">
+          <option value="timeTrend">Shot Time Trend (s)</option>
+          <option value="grindVsTime">Grind Level vs. Time</option>
+          <option value="roastGrind">Learned Grind by Roast</option>
+        </select>
+      </div>
+      <div class="svg-wrap" id="chartContainer"></div>
+      <div class="chart-legend" id="chartLegend"></div>
+    </div>
+
+    <!-- Saved Shots List Card -->
+    <div class="card">
+      <div class="card-title">
+        <span>Saved Shots</span>
+        <span class="hint" id="sweetStats">0 in sweet spot</span>
+      </div>
+      <div id="shotListContainer"></div>
+
+      <div class="backup-row">
+        <button type="button" class="secondary" onclick="exportData()">Export JSON</button>
+        <button type="button" class="secondary" onclick="document.getElementById('importFile').click()">Import JSON</button>
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+        <button type="button" class="danger-btn" onclick="clearAllData()">Reset</button>
+      </div>
+    </div>
+  </div>
+  <div id="tab-settings" class="tab-view"><div class="card"><div class="card-title">GitHub Cloud Backup</div>
+<p class="hint">Use a separate private repository and a fine-grained PAT restricted to it with Contents: Read and write. Credentials stay on this iPhone, not in the JSON backup.</p>
+<div class="form-group"><label for="ghToken">Personal access token</label><input type="password" id="ghToken" autocomplete="off" autocapitalize="off" placeholder="github_pat_…"></div>
+<div class="row-2"><div class="form-group"><label for="ghOwner">GitHub username / owner</label><input id="ghOwner" autocapitalize="off" autocorrect="off"></div><div class="form-group"><label for="ghRepo">Repository name</label><input id="ghRepo" autocapitalize="off" autocorrect="off"></div></div>
+<div class="form-group"><label for="ghPath">File path in repo</label><input id="ghPath" autocapitalize="off" autocorrect="off" placeholder="espresso-shots.json"></div>
+<label style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="ghAuto" style="width:auto" checked>Automatic backup after each shot</label>
+<button type="button" onclick="saveGithubSettings()">Save Settings</button>
+<div class="row-2" style="margin-top:10px"><button type="button" class="secondary" onclick="backupNow(false)">Back up now</button><button type="button" class="secondary" onclick="loadFromGithub()">Load saved data</button></div>
+<p id="ghStatus" role="status" aria-live="polite" class="hint" style="margin-top:12px">Not configured</p>
+<p class="hint">Offline changes retry when the app returns online. A token stored in a PWA is accessible to its JavaScript. Never put the token in your public repository.</p>
+</div></div>
+</div>
+
+<!-- BOTTOM TAB BAR -->
+<nav class="bottom-nav" role="tablist">
+  <button type="button" class="nav-btn active" id="nav-brew" onclick="switchTab('brew')">
+    <span class="nav-icon">&#9201;</span>
+    <span>Timer &amp; Log</span>
+  </button>
+  <button type="button" class="nav-btn" id="nav-predict" onclick="switchTab('predict')">
+    <span class="nav-icon">&#10024;</span>
+    <span>Recommend</span>
+  </button>
+  <button type="button" class="nav-btn" id="nav-history" onclick="switchTab('history')">
+    <span class="nav-icon">&#128200;</span>
+    <span>History &amp; Graph</span>
+  </button>
+  <button type="button" class="nav-btn" id="nav-settings" onclick="switchTab('settings')"><span class="nav-icon">⚙</span><span>Settings</span></button>
+</nav>
+
+<script>
+  const STORAGE_KEY = 'sage_impress_dialin_logs_v1';
+
+  const ROAST_PRIORS = {
+    'Light':        { grind: 9.5,  dose: 19.8, ratio: 2.50 },
+    'Medium-Light': { grind: 11.0, dose: 19.2, ratio: 2.25 },
+    'Medium':       { grind: 12.5, dose: 18.8, ratio: 2.00 },
+    'Medium-Dark':  { grind: 14.0, dose: 18.3, ratio: 1.75 },
+    'Dark':         { grind: 15.5, dose: 17.8, ratio: 1.50 }
+  };
+
+  const ROAST_INDEX = {
+    'Light': 0,
+    'Medium-Light': 1,
+    'Medium': 2,
+    'Medium-Dark': 3,
+    'Dark': 4
+  };
+
+  let lastPrediction = null;
+
+  // --- NAVIGATION & TOAST ---
+  function switchTab(tabName) {
+    document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+
+    document.getElementById(`tab-${tabName}`).classList.add('active');
+    document.getElementById(`nav-${tabName}`).classList.add('active');
+
+    if (tabName === 'history') {
+      renderHistory();
+      renderChart();
+    } else if (tabName === 'predict') {
+      generatePrediction();
+    } else if (tabName === 'settings') {
+      loadGithubSettingsForm();
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  // --- STOPWATCH ---
+  let timerRunning = false;
+  let timerStartTime = 0;
+  let elapsedBeforePause = 0;
+  let timerInterval = null;
+
+  function formatSeconds(sec) {
+    const fixed = sec.toFixed(1);
+    return sec < 10 ? `0${fixed}s` : `${fixed}s`;
+  }
+
+  function updateTimerUI(elapsedSec) {
+    const display = document.getElementById('timerDisplay');
+    const progress = document.getElementById('timerProgress');
+    const status = document.getElementById('timerStatus');
+
+    display.textContent = formatSeconds(elapsedSec);
+    const pct = Math.min(100, (elapsedSec / 40) * 100);
+    progress.style.width = `${pct}%`;
+
+    display.classList.remove('in-zone', 'over-zone');
+    if (elapsedSec >= 25.0 && elapsedSec <= 30.0) {
+      display.classList.add('in-zone');
+      progress.style.backgroundColor = 'var(--success)';
+      if (timerRunning) status.innerHTML = '<strong>In 25–30s sweet spot!</strong> Stop 2–3g early.';
+    } else if (elapsedSec > 30.0) {
+      display.classList.add('over-zone');
+      progress.style.backgroundColor = 'var(--warn)';
+      if (timerRunning) status.innerHTML = 'Past 30s — next shot may need a <strong>coarser</strong> grind.';
+    } else {
+      progress.style.backgroundColor = 'var(--accent)';
+      if (timerRunning) status.innerHTML = 'Pulling... target <strong>25.0s – 30.0s</strong>.';
+    }
+  }
+
+  function toggleTimer() {
+    const btn = document.getElementById('timerToggleBtn');
+    const status = document.getElementById('timerStatus');
+
+    if (!timerRunning) {
+      timerRunning = true;
+      timerStartTime = performance.now();
+      btn.textContent = 'Stop';
+      btn.className = 'btn-stop';
+
+      timerInterval = setInterval(() => {
+        const currentElapsed = elapsedBeforePause + (performance.now() - timerStartTime) / 1000;
+        updateTimerUI(currentElapsed);
+      }, 50);
+    } else {
+      timerRunning = false;
+      clearInterval(timerInterval);
+      elapsedBeforePause += (performance.now() - timerStartTime) / 1000;
+      const finalSec = Math.round(elapsedBeforePause * 10) / 10;
+      updateTimerUI(finalSec);
+
+      btn.textContent = 'Resume';
+      btn.className = 'btn-start';
+      document.getElementById('logTime').value = finalSec.toFixed(1);
+      status.innerHTML = `Stopped at <strong>${finalSec.toFixed(1)}s</strong> — copied to time field.`;
+    }
+  }
+
+  function resetTimer() {
+    timerRunning = false;
+    clearInterval(timerInterval);
+    timerStartTime = 0;
+    elapsedBeforePause = 0;
+    updateTimerUI(0);
+
+    const btn = document.getElementById('timerToggleBtn');
+    const status = document.getElementById('timerStatus');
+    btn.textContent = 'Start';
+    btn.className = 'btn-start';
+    status.innerHTML = 'Aim for <strong>25.0s – 30.0s</strong> • Auto-fills time below';
+  }
+
+  document.addEventListener('keydown', function(e) {
+    if (e.code === 'Space' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'SELECT') {
+      e.preventDefault();
+      toggleTimer();
+    }
+  });
+
+  // --- DATA & LEARNING MODEL ---
+  function loadLogs() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return parsed.map(item => ({
+        ...item,
+        ratio: typeof item.ratio === 'number' && !isNaN(item.ratio) ? item.ratio : 2.0
+      }));
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveLogs(logs) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(logs));
+    updateHeaderCount();
+  }
+
+  function updateHeaderCount() {
+    const logs = loadLogs();
+    document.getElementById('headerCount').textContent = `${logs.length} shot${logs.length === 1 ? '' : 's'}`;
+  }
+
+  function onPredRoastChange() {
+    const roast = document.getElementById('predRoast').value;
+    document.getElementById('predRatio').value = ROAST_PRIORS[roast].ratio.toFixed(2);
+    generatePrediction();
+  }
+
+  function onLogRoastChange() {
+    const roast = document.getElementById('logRoast').value;
+    document.getElementById('logRatio').value = ROAST_PRIORS[roast].ratio.toFixed(2);
+    updateTargetOut();
+  }
+
+  function updateTargetOut() {
+    const dose = parseFloat(document.getElementById('logDose').value);
+    const ratio = parseFloat(document.getElementById('logRatio').value) || 2.0;
+    const badge = document.getElementById('targetOutBadge');
+    if (!isNaN(dose) && dose > 0) {
+      badge.textContent = `Out: ${(dose * ratio).toFixed(1)}g`;
+    } else {
+      badge.textContent = `Out: ${ratio.toFixed(2)}x`;
+    }
+  }
+
+  function saveShot(e) {
+    e.preventDefault();
+    const roaster = document.getElementById('logRoaster').value.trim();
+    const coffee = document.getElementById('logCoffee').value.trim();
+    const roast = document.getElementById('logRoast').value;
+    const ratio = parseFloat(document.getElementById('logRatio').value) || 2.0;
+    const grind = parseFloat(document.getElementById('logGrind').value);
+    const dose = parseFloat(document.getElementById('logDose').value);
+    const time = parseFloat(document.getElementById('logTime').value);
+
+    const logs = loadLogs();
+    logs.unshift({
+      id: Date.now(),
+      date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }),
+      roaster,
+      coffee,
+      roast,
+      ratio,
+      grind,
+      dose,
+      time
+    });
+
+    saveLogs(logs);
+    saveRollingBackup(logs);
+    markGithubDirtyAndSync();
+    document.getElementById('logTime').value = '';
+    resetTimer();
+    generatePrediction();
+    showToast('Shot saved & model updated!');
+  }
+
+  function deleteShot(id) {
+    const logs = loadLogs().filter(item => item.id !== id);
+    saveLogs(logs);
+    renderHistory();
+    renderChart();
+    generatePrediction();
+    showToast('Shot deleted');
+  }
+
+  function clearAllData() {
+    if (confirm('Delete all saved shot logs? This resets what the app has learned.')) {
+      localStorage.removeItem(STORAGE_KEY);
+      updateHeaderCount();
+      renderHistory();
+      renderChart();
+      generatePrediction();
+      showToast('All logs cleared');
+    }
+  }
+
+  function inferIdealGrindForShot(shot, targetRatio) {
+    const TARGET_TIME = 27.5;
+    const SEC_PER_STEP = 2.7;
+    const timeError = shot.time - TARGET_TIME;
+    const idealAtLoggedRatio = shot.grind + (timeError / SEC_PER_STEP);
+
+    const ratioDiff = targetRatio - (shot.ratio || 2.0);
+    const ratioGrindShift = ratioDiff * 4.8;
+    return idealAtLoggedRatio + ratioGrindShift;
+  }
+
+  function generatePrediction() {
+    const roasterInput = document.getElementById('predRoaster').value.trim().toLowerCase();
+    const coffeeInput = document.getElementById('predCoffee').value.trim().toLowerCase();
+    const roast = document.getElementById('predRoast').value;
+    const prior = ROAST_PRIORS[roast];
+    const targetRatio = parseFloat(document.getElementById('predRatio').value) || prior.ratio;
+    const userDoseInput = parseFloat(document.getElementById('predDose').value);
+
+    const logs = loadLogs();
+
+    let estimatedDose = prior.dose;
+    if (!isNaN(userDoseInput) && userDoseInput > 0) {
+      estimatedDose = userDoseInput;
+    } else if (logs.length > 0) {
+      let weightedDoseSum = 0;
+      let doseWeightTotal = 0;
+
+      logs.forEach((shot, idx) => {
+        const roastDist = Math.abs(ROAST_INDEX[shot.roast] - ROAST_INDEX[roast]);
+        const roastWeight = roastDist === 0 ? 1.0 : (roastDist === 1 ? 0.35 : 0.1);
+        const recencyWeight = Math.pow(0.95, idx);
+        const sameRoasterBoost = (roasterInput && shot.roaster.toLowerCase() === roasterInput) ? 1.5 : 1.0;
+
+        const densityOffset = prior.dose - ROAST_PRIORS[shot.roast].dose;
+        const adjustedDose = shot.dose + densityOffset;
+
+        const w = roastWeight * recencyWeight * sameRoasterBoost;
+        weightedDoseSum += adjustedDose * w;
+        doseWeightTotal += w;
+      });
+
+      const priorWeight = 1.5;
+      estimatedDose = (weightedDoseSum + prior.dose * priorWeight) / (doseWeightTotal + priorWeight);
+    }
+
+    let weightedGrindSum = 0;
+    let grindWeightTotal = 0;
+    let exactRoastMatches = 0;
+    let exactBeanMatch = null;
+
+    logs.forEach((shot, idx) => {
+      const roastDist = Math.abs(ROAST_INDEX[shot.roast] - ROAST_INDEX[roast]);
+      if (roastDist === 0) exactRoastMatches++;
+
+      const isSameRoaster = roasterInput && shot.roaster.toLowerCase() === roasterInput;
+      const isSameCoffee = coffeeInput && shot.coffee.toLowerCase() === coffeeInput;
+      if (isSameRoaster && isSameCoffee && !exactBeanMatch) {
+        exactBeanMatch = shot;
+      }
+
+      let w = roastDist === 0 ? 1.0 : (roastDist === 1 ? 0.4 : 0.15);
+      if (shot.time >= 24 && shot.time <= 31) w *= 1.3;
+      if (isSameRoaster) w *= 1.8;
+      if (isSameCoffee) w *= 2.5;
+      w *= Math.pow(0.96, idx);
+
+      const inferredIdeal = inferIdealGrindForShot(shot, targetRatio);
+      const roastShift = prior.grind - ROAST_PRIORS[shot.roast].grind;
+      const doseShift = (shot.dose - estimatedDose) * 0.45;
+
+      const predictedForTarget = inferredIdeal + roastShift + doseShift;
+
+      weightedGrindSum += predictedForTarget * w;
+      grindWeightTotal += w;
+    });
+
+    const adjustedPriorGrind = prior.grind + ((targetRatio - prior.ratio) * 4.8);
+    const priorAnchorWeight = 1.6;
+    const rawGrind = (weightedGrindSum + adjustedPriorGrind * priorAnchorWeight) / (grindWeightTotal + priorAnchorWeight);
+
+    const finalGrind = Math.min(30, Math.max(1, Math.round(rawGrind)));
+    const finalDose = Math.round(estimatedDose * 10) / 10;
+    const finalYield = Math.round(finalDose * targetRatio * 10) / 10;
+
+    let confText = 'IMS Baseline';
+    let confClass = 'conf-low';
+    let reasoning = `Starting baseline for ${roast.toLowerCase()} roast at 1:${targetRatio.toFixed(2)} on your 18–22g IMS basket.`;
+
+    if (logs.length > 0) {
+      if (exactBeanMatch) {
+        confText = 'Bean Match';
+        confClass = 'conf-high';
+        reasoning = `Adjusted from your log of ${exactBeanMatch.roaster} ${exactBeanMatch.coffee} (${exactBeanMatch.time}s @ grind ${exactBeanMatch.grind}).`;
+      } else if (exactRoastMatches >= 3) {
+        confText = `Learned (${logs.length} shots)`;
+        confClass = 'conf-high';
+        reasoning = `Calibrated from ${exactRoastMatches} ${roast.toLowerCase()}-roast shots (${logs.length} total logs) for 1:${targetRatio.toFixed(2)} in 25–30s.`;
+      } else {
+        confText = `Learning (${logs.length} shot${logs.length === 1 ? '' : 's'})`;
+        confClass = 'conf-med';
+        reasoning = `Blended from ${logs.length} logged shot${logs.length === 1 ? '' : 's'} + IMS baseline for 1:${targetRatio.toFixed(2)}.`;
+      }
+    }
+
+    lastPrediction = {
+      roaster: document.getElementById('predRoaster').value.trim(),
+      coffee: document.getElementById('predCoffee').value.trim(),
+      roast,
+      ratio: targetRatio,
+      grind: finalGrind,
+      dose: finalDose
+    };
+
+    document.getElementById('recGrind').textContent = finalGrind;
+    document.getElementById('recDose').textContent = `${finalDose.toFixed(1)}g`;
+    document.getElementById('recYield').textContent = `${finalYield.toFixed(1)}g`;
+    document.getElementById('recYieldLbl').textContent = `Out (1:${targetRatio.toFixed(2)})`;
+    const badge = document.getElementById('confBadge');
+    badge.textContent = confText;
+    badge.className = `confidence-badge ${confClass}`;
+    document.getElementById('recReasoning').textContent = reasoning;
+  }
+
+  function copyPredictionToLog() {
+    if (!lastPrediction) return;
+    if (lastPrediction.roaster) document.getElementById('logRoaster').value = lastPrediction.roaster;
+    if (lastPrediction.coffee) document.getElementById('logCoffee').value = lastPrediction.coffee;
+    document.getElementById('logRoast').value = lastPrediction.roast;
+    document.getElementById('logRatio').value = lastPrediction.ratio.toFixed(2);
+    document.getElementById('logGrind').value = lastPrediction.grind;
+    document.getElementById('logDose').value = lastPrediction.dose.toFixed(1);
+    updateTargetOut();
+    switchTab('brew');
+    showToast('Loaded into Timer & Logger');
+  }
+
+  // --- MOBILE SHOT HISTORY CARDS ---
+  function renderHistory() {
+    const logs = loadLogs();
+    const container = document.getElementById('shotListContainer');
+    const sweetStats = document.getElementById('sweetStats');
+
+    const sweetCount = logs.filter(s => s.time >= 25 && s.time <= 30).length;
+    sweetStats.textContent = `${sweetCount}/${logs.length} in 25–30s zone`;
+
+    if (logs.length === 0) {
+      container.innerHTML = `<div style="text-align:center; color:var(--muted); padding:24px 10px; font-size:0.9rem;">No shots logged yet. Pull a shot on the Timer &amp; Log tab to start building your history!</div>`;
+      return;
+    }
+
+    container.innerHTML = logs.map(s => {
+      const ratio = s.ratio || 2.0;
+      const targetOut = s.dose * ratio;
+      let pill = '<span class="status-pill st-sweet">Sweet Spot (25–30s)</span>';
+      if (s.time < 25) pill = '<span class="status-pill st-fast">Too Fast &rarr; Go Finer</span>';
+      else if (s.time > 30) pill = '<span class="status-pill st-slow">Too Slow &rarr; Go Coarser</span>';
+
+      return `
+        <div class="shot-item">
+          <div class="shot-item-top">
+            <div>
+              <div class="shot-bean">${escapeHtml(s.roaster)} — ${escapeHtml(s.coffee)}</div>
+              <div class="shot-meta">${s.roast} Roast &bull; ${s.date}</div>
+            </div>
+            <button type="button" class="danger-btn" onclick="deleteShot(${s.id})">Delete</button>
+          </div>
+          <div class="shot-stats-grid">
+            <div class="s-stat"><div class="v">${s.grind}</div><div class="l">Grind</div></div>
+            <div class="s-stat"><div class="v">${s.dose.toFixed(1)}g</div><div class="l">In</div></div>
+            <div class="s-stat"><div class="v">${targetOut.toFixed(1)}g</div><div class="l">1:${ratio.toFixed(2)}</div></div>
+            <div class="s-stat"><div class="v">${s.time.toFixed(1)}s</div><div class="l">Time</div></div>
+          </div>
+          <div class="shot-item-bottom">
+            ${pill}
+            <button type="button" class="secondary" style="width:auto; padding:5px 10px; min-height:32px; font-size:0.78rem;" onclick="reuseShot(${s.id})">Load Settings</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function reuseShot(id) {
+    const s = loadLogs().find(item => item.id === id);
+    if (!s) return;
+    document.getElementById('logRoaster').value = s.roaster;
+    document.getElementById('logCoffee').value = s.coffee;
+    document.getElementById('logRoast').value = s.roast;
+    document.getElementById('logRatio').value = (s.ratio || 2.0).toFixed(2);
+    document.getElementById('logGrind').value = s.grind;
+    document.getElementById('logDose').value = s.dose.toFixed(1);
+    updateTargetOut();
+    switchTab('brew');
+    showToast('Settings loaded into logger');
+  }
+
+  // --- RESPONSIVE SVG CHARTS ---
+  function renderChart() {
+    const logs = loadLogs();
+    const mode = document.getElementById('chartMode').value;
+    const container = document.getElementById('chartContainer');
+    const legend = document.getElementById('chartLegend');
+
+    if (logs.length === 0 && mode !== 'roastGrind') {
+      container.innerHTML = `<div style="text-align:center; color:var(--muted); padding:34px 12px; font-size:0.86rem;">Log at least 1 shot to see your extraction graph here.</div>`;
+      legend.innerHTML = '';
+      return;
+    }
+
+    const W = 560;
+    const H = 240;
+    const padL = 42, padR = 18, padT = 18, padB = 34;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+
+    if (mode === 'timeTrend') {
+      // Chronological order (oldest -> newest)
+      const ordered = [...logs].reverse();
+      const times = ordered.map(s => s.time);
+      const minT = Math.max(5, Math.floor(Math.min(18, ...times) - 2));
+      const maxT = Math.min(70, Math.ceil(Math.max(36, ...times) + 2));
+
+      const yScale = t => padT + plotH - ((t - minT) / (maxT - minT)) * plotH;
+      const xScale = i => ordered.length === 1 ? padL + plotW / 2 : padL + (i / (ordered.length - 1)) * plotW;
+
+      const y25 = yScale(25);
+      const y30 = yScale(30);
+
+      let pointsStr = '';
+      let circles = '';
+      ordered.forEach((s, i) => {
+        const x = xScale(i);
+        const y = yScale(s.time);
+        pointsStr += `${x.toFixed(1)},${y.toFixed(1)} `;
+        const color = (s.time >= 25 && s.time <= 30) ? '#2e7d32' : (s.time < 25 ? '#1565c0' : '#c76b00');
+        circles += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5.5" fill="${color}" stroke="#fff" stroke-width="1.5"/>`;
+        circles += `<text x="${x.toFixed(1)}" y="${(y - 9).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#241e1a">${s.time.toFixed(0)}s</text>`;
+      });
+
+      const yTicks = [minT, 25, 30, maxT].filter((v, idx, arr) => arr.indexOf(v) === idx);
+      const gridLines = yTicks.map(v => {
+        const y = yScale(v);
+        return `
+          <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e5dfd7" stroke-dasharray="3,3"/>
+          <text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="#70665f">${v}s</text>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" width="100%" height="auto" style="display:block;">
+          <rect x="${padL}" y="${y30}" width="${plotW}" height="${Math.max(0, y25 - y30)}" fill="#2e7d32" opacity="0.13"/>
+          ${gridLines}
+          ${ordered.length > 1 ? `<polyline fill="none" stroke="#8b5a2b" stroke-width="2.5" points="${pointsStr.trim()}"/>` : ''}
+          ${circles}
+          <text x="${padL + plotW / 2}" y="${H - 6}" text-anchor="middle" font-size="11" fill="#70665f">Shots Logged (Oldest &rarr; Latest)</text>
+        </svg>
+      `;
+
+      legend.innerHTML = `
+        <span class="legend-item"><span class="dot" style="background:#2e7d32;"></span>Sweet Spot (25–30s)</span>
+        <span class="legend-item"><span class="dot" style="background:#1565c0;"></span>Too Fast (&lt;25s)</span>
+        <span class="legend-item"><span class="dot" style="background:#c76b00;"></span>Too Slow (&gt;30s)</span>
+      `;
+    } else if (mode === 'grindVsTime') {
+      const grinds = logs.map(s => s.grind);
+      const times = logs.map(s => s.time);
+      const minG = Math.max(1, Math.min(...grinds) - 2);
+      const maxG = Math.min(30, Math.max(...grinds) + 2);
+      const minT = Math.max(5, Math.floor(Math.min(18, ...times) - 2));
+      const maxT = Math.min(70, Math.ceil(Math.max(36, ...times) + 2));
+
+      const xScale = g => maxG === minG ? padL + plotW / 2 : padL + ((g - minG) / (maxG - minG)) * plotW;
+      const yScale = t => padT + plotH - ((t - minT) / (maxT - minT)) * plotH;
+
+      const y25 = yScale(25);
+      const y30 = yScale(30);
+
+      const dots = logs.map(s => {
+        const x = xScale(s.grind);
+        const y = yScale(s.time);
+        const color = (s.time >= 25 && s.time <= 30) ? '#2e7d32' : (s.time < 25 ? '#1565c0' : '#c76b00');
+        return `
+          <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6" fill="${color}" opacity="0.88" stroke="#fff" stroke-width="1.5"/>
+          <text x="${x.toFixed(1)}" y="${(y - 8).toFixed(1)}" text-anchor="middle" font-size="9.5" fill="#241e1a">G${s.grind}</text>
+        `;
+      }).join('');
+
+      const xTicks = [];
+      for (let g = minG; g <= maxG; g += Math.max(1, Math.round((maxG - minG) / 5))) xTicks.push(g);
+
+      const xGrid = xTicks.map(g => {
+        const x = xScale(g);
+        return `
+          <line x1="${x}" y1="${padT}" x2="${x}" y2="${padT + plotH}" stroke="#e5dfd7" stroke-dasharray="3,3"/>
+          <text x="${x}" y="${padT + plotH + 15}" text-anchor="middle" font-size="10" fill="#70665f">${g}</text>
+        `;
+      }).join('');
+
+      const yTicks = [minT, 25, 30, maxT].filter((v, idx, arr) => arr.indexOf(v) === idx);
+      const yGrid = yTicks.map(v => {
+        const y = yScale(v);
+        return `
+          <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e5dfd7" stroke-dasharray="3,3"/>
+          <text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="#70665f">${v}s</text>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" width="100%" height="auto" style="display:block;">
+          <rect x="${padL}" y="${y30}" width="${plotW}" height="${Math.max(0, y25 - y30)}" fill="#2e7d32" opacity="0.13"/>
+          ${xGrid}
+          ${yGrid}
+          ${dots}
+          <text x="${padL + plotW / 2}" y="${H - 4}" text-anchor="middle" font-size="11" fill="#70665f">Grind Setting (Finer &larr; &rarr; Coarser)</text>
+        </svg>
+      `;
+
+      legend.innerHTML = `
+        <span class="legend-item"><span class="dot" style="background:#2e7d32;"></span>25–30s Target Band</span>
+        <span class="legend-item">Lower number = Finer (Slower shot)</span>
+      `;
+    } else if (mode === 'roastGrind') {
+      // Bar chart comparing baseline vs. current learned grind per roast level
+      const roasts = ['Light', 'Med-Light', 'Medium', 'Med-Dark', 'Dark'];
+      const fullRoasts = ['Light', 'Medium-Light', 'Medium', 'Medium-Dark', 'Dark'];
+
+      const learnedValues = fullRoasts.map(r => {
+        const prior = ROAST_PRIORS[r];
+        let wSum = 0, wTot = 0;
+        logs.forEach((shot, idx) => {
+          const dist = Math.abs(ROAST_INDEX[shot.roast] - ROAST_INDEX[r]);
+          let w = dist === 0 ? 1.0 : (dist === 1 ? 0.4 : 0.15);
+          if (shot.time >= 24 && shot.time <= 31) w *= 1.3;
+          w *= Math.pow(0.96, idx);
+          const ideal = inferIdealGrindForShot(shot, prior.ratio);
+          const shift = prior.grind - ROAST_PRIORS[shot.roast].grind;
+          wSum += (ideal + shift) * w;
+          wTot += w;
+        });
+        const raw = (wSum + prior.grind * 1.6) / (wTot + 1.6);
+        return Math.min(30, Math.max(1, Math.round(raw * 10) / 10));
+      });
+
+      const maxVal = 22;
+      const yScale = v => padT + plotH - (v / maxVal) * plotH;
+      const groupW = plotW / roasts.length;
+
+      const bars = roasts.map((label, i) => {
+        const priorVal = ROAST_PRIORS[fullRoasts[i]].grind;
+        const learnedVal = learnedValues[i];
+        const cx = padL + groupW * i + groupW / 2;
+
+        const yPrior = yScale(priorVal);
+        const yLearned = yScale(learnedVal);
+
+        return `
+          <rect x="${cx - 18}" y="${yPrior}" width="16" height="${padT + plotH - yPrior}" rx="3" fill="#d8cfc4"/>
+          <rect x="${cx + 2}" y="${yLearned}" width="16" height="${padT + plotH - yLearned}" rx="3" fill="#8b5a2b"/>
+          <text x="${cx + 10}" y="${yLearned - 5}" text-anchor="middle" font-size="10" font-weight="700" fill="#8b5a2b">${learnedVal.toFixed(1)}</text>
+          <text x="${cx}" y="${padT + plotH + 15}" text-anchor="middle" font-size="10" fill="#241e1a">${label}</text>
+        `;
+      }).join('');
+
+      const yGrid = [5, 10, 15, 20].map(v => {
+        const y = yScale(v);
+        return `
+          <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e5dfd7" stroke-dasharray="3,3"/>
+          <text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="#70665f">${v}</text>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" width="100%" height="auto" style="display:block;">
+          ${yGrid}
+          ${bars}
+          <text x="${padL + plotW / 2}" y="${H - 4}" text-anchor="middle" font-size="11" fill="#70665f">Recommended Grind Setting by Roast Level</text>
+        </svg>
+      `;
+
+      legend.innerHTML = `
+        <span class="legend-item"><span class="dot" style="background:#d8cfc4;"></span>IMS Baseline</span>
+        <span class="legend-item"><span class="dot" style="background:#8b5a2b;"></span>Learned from Your Shots</span>
+      `;
+    }
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+  }
+
+  const BACKUP_DB = 'sage_dialin_backups_v8';
+  function openBackupDB() {
+    return new Promise((resolve,reject) => {
+      const req = indexedDB.open(BACKUP_DB,1);
+      req.onupgradeneeded = () => req.result.createObjectStore('snapshots',{keyPath:'slot'});
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+  async function getBackupRecords() {
+    const db = await openBackupDB();
+    return new Promise((resolve,reject) => {
+      const tx = db.transaction('snapshots','readonly');
+      const req = tx.objectStore('snapshots').getAll();
+      req.onsuccess = () => resolve(req.result.sort((a,b)=>b.savedAt-a.savedAt));
+      req.onerror = () => reject(req.error);
+      tx.oncomplete = () => db.close();
+    });
+  }
+  async function saveRollingBackup(logs) {
+    try {
+      const db = await openBackupDB();
+      const snapshot = JSON.stringify(logs);
+      await new Promise((resolve,reject) => {
+        const tx = db.transaction('snapshots','readwrite');
+        const store = tx.objectStore('snapshots');
+        const req = store.getAll();
+        req.onsuccess = () => {
+          const records = req.result.sort((a,b)=>a.savedAt-b.savedAt);
+          const slot = records.length < 3 ? records.length : records[0].slot;
+          store.put({slot, savedAt:Date.now(), json:snapshot, shots:logs.length});
+        };
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+      renderBackupControls();
+      if (!localStorage.getItem('sage_v8_first_backup_prompted')) {
+        localStorage.setItem('sage_v8_first_backup_prompted','yes');
+        // Optional Files export remains available; GitHub is the off-device backup destination.
+      }
+    } catch(e) { console.error('Rolling backup failed',e); showToast('Shot saved; internal backup failed'); }
+  }
+  async function renderBackupControls() {
+    const el = document.getElementById('backupSlots');
+    if (!el) return;
+    try {
+      const records = await getBackupRecords();
+      el.innerHTML = records.length ? records.map(r => `<div class="shot-item"><span>${new Date(r.savedAt).toLocaleString('en-GB')} · ${r.shots} shots</span><div class="row-2" style="margin-top:8px"><button type="button" class="secondary" onclick="downloadSnapshot(${r.slot})">Export JSON</button><button type="button" class="secondary" onclick="restoreSnapshot(${r.slot})">Restore</button></div></div>`).join('') : '<p class="hint">No rolling backups yet.</p>';
+    } catch(e) { el.textContent='Backup storage unavailable'; }
+  }
+  function downloadJSON(text,name) {
+    const url = URL.createObjectURL(new Blob([text],{type:'application/json'}));
+    const a=document.createElement('a'); a.href=url; a.download=name;
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  }
+  async function downloadSnapshot(slot) {
+    const r=(await getBackupRecords()).find(x=>x.slot===slot);
+    if(r) downloadJSON(r.json,'sage-dialin-backup-'+new Date(r.savedAt).toISOString().replace(/[:.]/g,'-')+'.json');
+  }
+  async function restoreSnapshot(slot) {
+    const r=(await getBackupRecords()).find(x=>x.slot===slot);
+    if(!r || !confirm('Replace current shot history with this backup? Export current data first if needed.'))return;
+    try { const logs=JSON.parse(r.json); if(!Array.isArray(logs))throw Error('Invalid snapshot');
+      saveLogs(logs); renderHistory();renderChart();generatePrediction();showToast('Backup restored');
+    } catch(e) {alert('Unable to restore backup');}
+  }
+  function closeFirstBackupDialog() { document.getElementById('firstBackupDialog').style.display='none'; }
+  async function saveFirstExternalBackup() {
+    const logs=loadLogs();
+    const name='sage-dialin-first-backup.json';
+    const text=JSON.stringify(logs,null,2);
+    try {
+      const file=new File([text],name,{type:'application/json'});
+      if(navigator.canShare && navigator.canShare({files:[file]})) {
+        await navigator.share({files:[file],title:'Sage Dial-In backup'});
+      } else downloadJSON(text,name);
+    } catch(e) { if(e.name!=='AbortError')downloadJSON(text,name); }
+    closeFirstBackupDialog();
+  }
+  function exportData() {
+    const logs = loadLogs();
+    const blob = new Blob([JSON.stringify(logs, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'sage-espresso-training-data.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function importData(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+      try {
+        const imported = JSON.parse(evt.target.result);
+        if (Array.isArray(imported)) {
+          saveLogs(imported);
+          renderHistory();
+          renderChart();
+          generatePrediction();
+          showToast(`Imported ${imported.length} shots!`);
+        }
+      } catch (err) {
+        alert('Invalid JSON file.');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  }
+
+  // GitHub settings and cloud backup: token is never included in exported shot data.
+  const GH_SETTINGS_KEY = 'sage_dialin_github_settings_v1';
+  const GH_SYNC_KEY = 'sage_dialin_github_synced_v1';
+  const GH_DIRTY_KEY = 'sage_dialin_github_dirty_v1';
+  let ghBusy = false, ghRetryTimer = null;
+  const getGH = () => { try { return Object.assign({token:'',owner:'',repo:'',path:'espresso-shots.json',auto:true},JSON.parse(localStorage.getItem(GH_SETTINGS_KEY)||'{}')); } catch(e) { return {token:'',owner:'',repo:'',path:'espresso-shots.json',auto:true}; } };
+  function ghConfigured(g=getGH()) { return !!(g.token && g.owner && g.repo && g.path); }
+  function loadGithubSettingsForm() {
+    const g=getGH();
+    document.getElementById('ghToken').value=g.token;
+    document.getElementById('ghOwner').value=g.owner;
+    document.getElementById('ghRepo').value=g.repo;
+    document.getElementById('ghPath').value=g.path;
+    document.getElementById('ghAuto').checked=g.auto;
+    ghStatus();
+  }
+  function ghStatus(msg) {
+    const el=document.getElementById('ghStatus');if(!el)return;
+    const last=localStorage.getItem(GH_SYNC_KEY);
+    el.textContent=msg || (!ghConfigured()?'Not configured':localStorage.getItem(GH_DIRTY_KEY)==='1'?'Changes pending cloud backup':last?'Last successful GitHub backup: '+new Date(last).toLocaleString('en-GB'):'Configured, no successful backup yet');
+  }
+  function saveGithubSettings() {
+    const g={token:document.getElementById('ghToken').value.trim(),owner:document.getElementById('ghOwner').value.trim(),repo:document.getElementById('ghRepo').value.trim(),path:document.getElementById('ghPath').value.trim()||'espresso-shots.json',auto:document.getElementById('ghAuto').checked};
+    if(g.owner && !/^[a-zA-Z0-9-]+$/.test(g.owner))return ghStatus('Invalid GitHub username');
+    if(g.repo && !/^[a-zA-Z0-9._-]+$/.test(g.repo))return ghStatus('Invalid repository name');
+    if(g.path.startsWith('/')||g.path.includes('..')||g.path.endsWith('/'))return ghStatus('Invalid repository file path');
+    localStorage.setItem(GH_SETTINGS_KEY,JSON.stringify(g));
+    localStorage.setItem(GH_DIRTY_KEY,'1');
+    ghStatus('Settings saved locally. Tap Back up now to test.');
+  }
+  function ghURL(g) { return 'https://api.github.com/repos/'+encodeURIComponent(g.owner)+'/'+encodeURIComponent(g.repo)+'/contents/'+g.path.split('/').map(encodeURIComponent).join('/'); }
+  function ghHeaders(g) { return {'Authorization':'Bearer '+g.token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}; }
+  async function ghFetch(url,options={}) {
+    const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),12000);
+    try{return await fetch(url,{...options,signal:controller.signal,cache:'no-store'});}finally{clearTimeout(timer);}
+  }
+  async function ghGet(g) {
+    const res=await ghFetch(ghURL(g),{headers:ghHeaders(g)});
+    if(res.status===404)return null;
+    if(!res.ok)throw Error('GitHub read failed ('+res.status+'): '+(await res.text()).slice(0,150));
+    const j=await res.json();
+    const bytes=Uint8Array.from(atob(j.content.replace(/\s/g,'')),c=>c.charCodeAt(0));
+    const data=JSON.parse(new TextDecoder().decode(bytes));
+    if(!data||!Array.isArray(data.shots))throw Error('Remote file is not a Sage backup');
+    return {sha:j.sha,data};
+  }
+  function base64UTF8(str) {const bytes=new TextEncoder().encode(str);let bin='';for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(bin);}
+  async function backupNow(quiet=false) {
+    const g=getGH();if(!ghConfigured(g)){if(!quiet)ghStatus('Save your GitHub settings first');return;}
+    if(ghBusy)return;
+    ghBusy=true;ghStatus('Backing up to GitHub…');
+    try {
+      const logs=loadLogs();
+      const shotFingerprint=JSON.stringify(logs);
+      const remote=await ghGet(g);
+      const lastSync=localStorage.getItem(GH_SYNC_KEY);
+      // Never silently replace a remote copy changed by another device.
+      if(remote && (!lastSync || remote.data.updatedAt!==lastSync) && !quiet) {
+        if(!confirm('GitHub has a different version. Overwrite it with this phone’s shot history?')) {ghStatus('Backup cancelled: remote copy kept');return;}
+      } else if(remote && (!lastSync || remote.data.updatedAt!==lastSync)) {
+        ghStatus('Conflict: GitHub has an unrecognised version. Use Load saved data or manually confirm Back up now.');return;
+      }
+      const updatedAt=new Date().toISOString();
+      const payload={format:'sage-dialin-v9',updatedAt,shots:logs};
+      const body={message:'Sage Dial-In backup '+updatedAt,content:base64UTF8(JSON.stringify(payload,null,2)),...(remote?{sha:remote.sha}:{})};
+      const res=await ghFetch(ghURL(g),{method:'PUT',headers:{...ghHeaders(g),'Content-Type':'application/json'},body:JSON.stringify(body)});
+      if(!res.ok)throw Error('GitHub write failed ('+res.status+'): '+(await res.text()).slice(0,150));
+      localStorage.setItem(GH_SYNC_KEY,updatedAt);
+      if(JSON.stringify(loadLogs())===shotFingerprint)localStorage.removeItem(GH_DIRTY_KEY);
+      ghStatus('Backed up successfully: '+new Date().toLocaleString('en-GB'));
+    } catch(e) {localStorage.setItem(GH_DIRTY_KEY,'1');ghStatus('Backup pending / failed: '+e.message);}
+    finally {ghBusy=false;}
+  }
+  function markGithubDirtyAndSync() {
+    localStorage.setItem(GH_DIRTY_KEY,'1');ghStatus();
+    const g=getGH();if(!ghConfigured(g)||!g.auto)return;
+    clearTimeout(ghRetryTimer);ghRetryTimer=setTimeout(()=>backupNow(true),500);
+  }
+  async function loadFromGithub() {
+    const g=getGH();if(!ghConfigured(g))return ghStatus('Save your GitHub settings first');
+    ghStatus('Loading saved data from GitHub…');
+    try {
+      const remote=await ghGet(g);if(!remote)return ghStatus('No backup found at that path');
+      if(!confirm('Replace ALL current shot history with '+remote.data.shots.length+' shots from GitHub?'))return ghStatus('Restore cancelled');
+      saveLogs(remote.data.shots);
+      await saveRollingBackup(remote.data.shots);
+      localStorage.setItem(GH_SYNC_KEY,remote.data.updatedAt);
+      localStorage.removeItem(GH_DIRTY_KEY);
+      renderHistory();renderChart();generatePrediction();updateHeaderCount();
+      ghStatus('Loaded '+remote.data.shots.length+' shots from GitHub');
+    } catch(e) {ghStatus('Restore failed: '+e.message);}
+  }
+  function retryGithub() {const g=getGH();if(ghConfigured(g)&&g.auto&&localStorage.getItem(GH_DIRTY_KEY)==='1')backupNow(true);}
+  window.addEventListener('online',retryGithub);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')retryGithub();});
+  if ('serviceWorker' in navigator && location.protocol==='https:') window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(console.warn));
+  // Initialize
+  updateHeaderCount();
+  loadGithubSettingsForm();
+  retryGithub();
+  generatePrediction();
+  renderHistory();
+  renderChart();
+</script>
+</body>
+</html>
