@@ -10,7 +10,6 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#f5f2ed">
-<meta name="apple-mobile-web-app-capable" content="yes">
 <style>
   :root {
     --bg: #f5f2ed;
@@ -152,6 +151,8 @@
     gap: 10px;
   }
 
+  input[type="checkbox"] { appearance: auto; -webkit-appearance: checkbox; width: 22px !important; height: 22px; min-width: 22px; padding: 0; margin: 0; accent-color: #8b5a2b; cursor: pointer; }
+  input[readonly] { background: #fff; color: var(--text); font-weight: 400; }
   /* Buttons */
   button {
     background-color: var(--accent);
@@ -527,11 +528,11 @@
         <div class="row-2">
           <div class="form-group">
             <label for="logRoaster">Roaster</label>
-            <input type="text" id="logRoaster" required placeholder="e.g. Rave">
+            <input type="text" id="logRoaster" required placeholder="Neighbourhood Coffee">
           </div>
           <div class="form-group">
             <label for="logCoffee">Coffee Name</label>
-            <input type="text" id="logCoffee" required placeholder="e.g. Signature">
+            <input type="text" id="logCoffee" required placeholder="You got to fight for your right to Late">
           </div>
         </div>
         <div class="row-2">
@@ -546,8 +547,8 @@
             </select>
           </div>
           <div class="form-group">
-            <label for="logRatio">Fixed Roast Ratio (1 : X)</label>
-            <input type="number" inputmode="decimal" step="0.05" min="1.0" max="4.0" id="logRatio" required value="2.00" readonly aria-readonly="true">
+            <label for="logRatio">Extraction Ratio (1 : X)</label>
+            <input type="number" inputmode="decimal" step="0.05" min="1.0" max="4.0" id="logRatio" required value="2.00" readonly>
           </div>
         </div>
         <div class="row-2">
@@ -557,14 +558,14 @@
           </div>
           <div class="form-group">
             <label for="logGrind">Grind (1–30)</label>
-            <input type="number" inputmode="numeric" step="1" min="1" max="30" id="logGrind" required placeholder="13">
+            <input type="number" inputmode="numeric" step="1" min="1" max="30" id="logGrind" required placeholder="15">
           </div>
         </div>
         <div class="form-group">
           <label for="logTime">Extraction Time (seconds)</label>
           <input type="number" inputmode="decimal" step="0.1" min="5" max="90" id="logTime" required placeholder="Auto-filled by timer or type">
         </div>
-        <button type="submit">Save Shot &amp; Backup</button>
+        <button type="submit">Save Shot &amp; Train Model</button>
       </form>
     </div>
   </div>
@@ -578,11 +579,11 @@
       <div class="row-2">
         <div class="form-group">
           <label for="predRoaster">Roaster <span class="hint">(opt)</span></label>
-          <input type="text" id="predRoaster" placeholder="e.g. Square Mile" oninput="generatePrediction()">
+          <input type="text" id="predRoaster" placeholder="Neighbourhood Coffee" oninput="generatePrediction()">
         </div>
         <div class="form-group">
           <label for="predCoffee">Coffee <span class="hint">(opt)</span></label>
-          <input type="text" id="predCoffee" placeholder="e.g. Red Brick" oninput="generatePrediction()">
+          <input type="text" id="predCoffee" placeholder="You got to fight for your right to Late" oninput="generatePrediction()">
         </div>
       </div>
       <div class="row-2">
@@ -597,8 +598,8 @@
           </select>
         </div>
         <div class="form-group">
-          <label for="predRatio">Fixed Roast Ratio (1 : X)</label>
-          <input type="number" inputmode="decimal" step="0.05" min="1.0" max="4.0" id="predRatio" value="2.00" readonly aria-readonly="true">
+          <label for="predRatio">Extraction Ratio (1 : X)</label>
+          <input type="number" inputmode="decimal" step="0.05" min="1.0" max="4.0" id="predRatio" value="2.00" readonly>
         </div>
       </div>
       <div class="form-group">
@@ -665,17 +666,28 @@
       </div>
     </div>
   </div>
-  <div id="tab-settings" class="tab-view"><div class="card"><div class="card-title">GitHub Cloud Backup</div>
-<p class="hint">Use a separate private repository and a fine-grained PAT restricted to it with Contents: Read and write. Credentials stay on this iPhone, not in the JSON backup.</p>
-<div class="form-group"><label for="ghToken">Personal access token</label><input type="password" id="ghToken" autocomplete="off" autocapitalize="off" placeholder="github_pat_…"></div>
-<div class="row-2"><div class="form-group"><label for="ghOwner">GitHub username / owner</label><input id="ghOwner" autocapitalize="off" autocorrect="off"></div><div class="form-group"><label for="ghRepo">Repository name</label><input id="ghRepo" autocapitalize="off" autocorrect="off"></div></div>
-<div class="form-group"><label for="ghPath">File path in repo</label><input id="ghPath" autocapitalize="off" autocorrect="off" placeholder="espresso-shots.json"></div>
-<label style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="ghAuto" style="width:auto" checked>Automatic backup after each shot</label>
-<button type="button" onclick="saveGithubSettings()">Save Settings</button>
-<div class="row-2" style="margin-top:10px"><button type="button" class="secondary" onclick="backupNow(false)">Back up now</button><button type="button" class="secondary" onclick="loadFromGithub()">Load saved data</button></div>
-<p id="ghStatus" role="status" aria-live="polite" class="hint" style="margin-top:12px">Not configured</p>
-<p class="hint">Offline changes retry when the app returns online. A token stored in a PWA is accessible to its JavaScript. Never put the token in your public repository.</p>
-</div></div>
+  <div id="tab-settings" class="tab-view"><div class="card"><div class="card-title">GitHub Cloud Backup</div><p class="hint">Use a private repository and a fine-grained token restricted to Contents: Read and write.</p><div class="form-group"><label for="ghToken">Personal access token</label><input type="password" id="ghToken" autocomplete="off" autocapitalize="off" placeholder="github_pat_…"></div><div class="row-2"><div class="form-group"><label for="ghOwner">GitHub username</label><input id="ghOwner" autocapitalize="off" autocorrect="off"></div><div class="form-group"><label for="ghRepo">Repository name</label><input id="ghRepo" autocapitalize="off" autocorrect="off"></div></div><div class="form-group"><label for="ghPath">File path in repo</label><input id="ghPath" autocapitalize="off" autocorrect="off" placeholder="espresso-shots.json"></div><label style="display:flex;align-items:center;gap:10px;margin:14px 0"><input type="checkbox" id="ghAuto" checked>Automatic backup after each shot</label><button type="button" onclick="saveGithubSettings()">Save Settings</button><div class="row-2" style="margin-top:10px"><button type="button" class="secondary" onclick="backupNow(false)">Back up now</button><button type="button" class="secondary" onclick="loadFromGithub()">Load saved data</button></div><p id="ghStatus" role="status" aria-live="polite" class="hint" style="margin-top:12px">Not configured</p><p class="hint">Your token is stored locally on this iPhone, not in the GitHub JSON. Keep it secret.</p></div><div class="card" id="ratioSettingsCard">
+  <div class="card-title">Extraction ratios by roast</div>
+  <p class="hint">Choose a roast level, edit its extraction ratio (1:X), and save. The same saved ratio is used on Timer &amp; Log and Recommend. Existing logged shots are unchanged.</p>
+  <div id="roastRatioFields">
+  <div class="form-group"><label for="ratioRoastSelect">Roast level</label>
+    <select id="ratioRoastSelect" onchange="onRatioSettingsRoastChange()">
+      <option value="Light">Light</option>
+      <option value="Medium-Light">Medium-Light</option>
+      <option value="Medium" selected>Medium</option>
+      <option value="Medium-Dark">Medium-Dark</option>
+      <option value="Dark">Dark</option>
+    </select>
+  </div>
+  <div class="form-group"><label for="ratioSettingValue">Extraction ratio (1 : X)</label>
+    <input id="ratioSettingValue" type="number" inputmode="decimal" min="1" max="4" step="0.05" value="2.00">
+  </div>
+</div>
+  <button type="button" onclick="saveRoastRatios()">Save Extraction Ratios</button>
+  <button type="button" class="secondary" style="margin-top:8px" onclick="resetRoastRatios()">Restore Original Ratios</button>
+  <p class="hint" id="roastRatioStatus" role="status" aria-live="polite"></p>
+</div>
+<div class="card"><div class="card-title">Three rolling local backups</div><div id="backupSlots">No backups yet.</div></div></div>
 </div>
 
 <!-- BOTTOM TAB BAR -->
@@ -706,6 +718,60 @@
     'Dark':         { grind: 15.5, dose: 17.8, ratio: 1.50 }
   };
 
+  const ROAST_RATIO_STORAGE_KEY = 'sage_dialin_roast_ratios_v1';
+  const ORIGINAL_ROAST_RATIOS = Object.fromEntries(Object.entries(ROAST_PRIORS).map(([roast, prior]) => [roast, prior.ratio]));
+  function applyStoredRoastRatios() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(ROAST_RATIO_STORAGE_KEY) || '{}');
+      for (const roast of Object.keys(ROAST_PRIORS)) {
+        const n = Number(saved[roast]);
+        if (saved[roast] !== undefined && Number.isFinite(n) && n >= 1 && n <= 4) ROAST_PRIORS[roast].ratio = n;
+      }
+    } catch (err) { console.warn('Could not load saved roast ratios', err); }
+  }
+  function renderRoastRatioSettings() {
+    // Static HTML controls are always present, even before JavaScript initialises.
+    const select = document.getElementById('ratioRoastSelect');
+    const input = document.getElementById('ratioSettingValue');
+    if (!select || !input) return;
+    if (!ROAST_PRIORS[select.value]) select.value = 'Medium';
+    input.value = ROAST_PRIORS[select.value].ratio.toFixed(2);
+  }
+  function onRatioSettingsRoastChange() {
+    const roast = document.getElementById('ratioRoastSelect').value;
+    document.getElementById('ratioSettingValue').value = ROAST_PRIORS[roast].ratio.toFixed(2);
+    document.getElementById('roastRatioStatus').textContent = '';
+  }
+  function syncRoastRatiosToForms() {
+    onLogRoastChange();
+    onPredRoastChange();
+  }
+  function saveRoastRatios() {
+    const roast = document.getElementById('ratioRoastSelect').value;
+    const input = document.getElementById('ratioSettingValue');
+    const raw = input.value.trim();
+    const n = Number(raw);
+    if (!raw || !Number.isFinite(n) || n < 1 || n > 4) {
+      document.getElementById('roastRatioStatus').textContent = 'Enter a ratio from 1.00 to 4.00.';
+      input.focus();
+      return;
+    }
+    ROAST_PRIORS[roast].ratio = Math.round(n * 100) / 100;
+    localStorage.setItem(ROAST_RATIO_STORAGE_KEY, JSON.stringify(Object.fromEntries(Object.entries(ROAST_PRIORS).map(([key,prior]) => [key,prior.ratio]))));
+    input.value = ROAST_PRIORS[roast].ratio.toFixed(2);
+    syncRoastRatiosToForms();
+    document.getElementById('roastRatioStatus').textContent = roast + ' extraction ratio saved at 1:' + ROAST_PRIORS[roast].ratio.toFixed(2) + '.';
+  }
+  function resetRoastRatios() {
+    if (!confirm('Restore the original extraction ratios for all five roast levels?')) return;
+    for (const roast of Object.keys(ORIGINAL_ROAST_RATIOS)) ROAST_PRIORS[roast].ratio = ORIGINAL_ROAST_RATIOS[roast];
+    localStorage.removeItem(ROAST_RATIO_STORAGE_KEY);
+    onRatioSettingsRoastChange();
+    syncRoastRatiosToForms();
+    document.getElementById('roastRatioStatus').textContent = 'Original extraction ratios restored.';
+  }
+  applyStoredRoastRatios();
+
   const ROAST_INDEX = {
     'Light': 0,
     'Medium-Light': 1,
@@ -730,7 +796,7 @@
     } else if (tabName === 'predict') {
       generatePrediction();
     } else if (tabName === 'settings') {
-      loadGithubSettingsForm();
+      loadGithubSettingsForm(); renderBackupControls(); renderRoastRatioSettings();
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -897,8 +963,7 @@
     });
 
     saveLogs(logs);
-    saveRollingBackup(logs);
-    markGithubDirtyAndSync();
+    saveRollingBackup(logs); markGithubDirtyAndSync();
     document.getElementById('logTime').value = '';
     resetTimer();
     generatePrediction();
@@ -907,7 +972,7 @@
 
   function deleteShot(id) {
     const logs = loadLogs().filter(item => item.id !== id);
-    saveLogs(logs);
+    saveLogs(logs); saveRollingBackup(logs); markGithubDirtyAndSync();
     renderHistory();
     renderChart();
     generatePrediction();
@@ -916,7 +981,7 @@
 
   function clearAllData() {
     if (confirm('Delete all saved shot logs? This resets what the app has learned.')) {
-      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(STORAGE_KEY); saveRollingBackup([]); markGithubDirtyAndSync();
       updateHeaderCount();
       renderHistory();
       renderChart();
@@ -1054,7 +1119,7 @@
     if (lastPrediction.roaster) document.getElementById('logRoaster').value = lastPrediction.roaster;
     if (lastPrediction.coffee) document.getElementById('logCoffee').value = lastPrediction.coffee;
     document.getElementById('logRoast').value = lastPrediction.roast;
-    document.getElementById('logRatio').value = lastPrediction.ratio.toFixed(2);
+    document.getElementById('logRatio').value = ROAST_PRIORS[lastPrediction.roast].ratio.toFixed(2);
     document.getElementById('logGrind').value = lastPrediction.grind;
     document.getElementById('logDose').value = lastPrediction.dose.toFixed(1);
     updateTargetOut();
@@ -1113,7 +1178,7 @@
     document.getElementById('logRoaster').value = s.roaster;
     document.getElementById('logCoffee').value = s.coffee;
     document.getElementById('logRoast').value = s.roast;
-    document.getElementById('logRatio').value = (s.ratio || 2.0).toFixed(2);
+    document.getElementById('logRatio').value = ROAST_PRIORS[s.roast].ratio.toFixed(2);
     document.getElementById('logGrind').value = s.grind;
     document.getElementById('logDose').value = s.dose.toFixed(1);
     updateTargetOut();
@@ -1315,86 +1380,6 @@
     return str.replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
   }
 
-  const BACKUP_DB = 'sage_dialin_backups_v8';
-  function openBackupDB() {
-    return new Promise((resolve,reject) => {
-      const req = indexedDB.open(BACKUP_DB,1);
-      req.onupgradeneeded = () => req.result.createObjectStore('snapshots',{keyPath:'slot'});
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-  }
-  async function getBackupRecords() {
-    const db = await openBackupDB();
-    return new Promise((resolve,reject) => {
-      const tx = db.transaction('snapshots','readonly');
-      const req = tx.objectStore('snapshots').getAll();
-      req.onsuccess = () => resolve(req.result.sort((a,b)=>b.savedAt-a.savedAt));
-      req.onerror = () => reject(req.error);
-      tx.oncomplete = () => db.close();
-    });
-  }
-  async function saveRollingBackup(logs) {
-    try {
-      const db = await openBackupDB();
-      const snapshot = JSON.stringify(logs);
-      await new Promise((resolve,reject) => {
-        const tx = db.transaction('snapshots','readwrite');
-        const store = tx.objectStore('snapshots');
-        const req = store.getAll();
-        req.onsuccess = () => {
-          const records = req.result.sort((a,b)=>a.savedAt-b.savedAt);
-          const slot = records.length < 3 ? records.length : records[0].slot;
-          store.put({slot, savedAt:Date.now(), json:snapshot, shots:logs.length});
-        };
-        tx.oncomplete = resolve;
-        tx.onerror = () => reject(tx.error);
-      });
-      db.close();
-      renderBackupControls();
-      if (!localStorage.getItem('sage_v8_first_backup_prompted')) {
-        localStorage.setItem('sage_v8_first_backup_prompted','yes');
-        // Optional Files export remains available; GitHub is the off-device backup destination.
-      }
-    } catch(e) { console.error('Rolling backup failed',e); showToast('Shot saved; internal backup failed'); }
-  }
-  async function renderBackupControls() {
-    const el = document.getElementById('backupSlots');
-    if (!el) return;
-    try {
-      const records = await getBackupRecords();
-      el.innerHTML = records.length ? records.map(r => `<div class="shot-item"><span>${new Date(r.savedAt).toLocaleString('en-GB')} · ${r.shots} shots</span><div class="row-2" style="margin-top:8px"><button type="button" class="secondary" onclick="downloadSnapshot(${r.slot})">Export JSON</button><button type="button" class="secondary" onclick="restoreSnapshot(${r.slot})">Restore</button></div></div>`).join('') : '<p class="hint">No rolling backups yet.</p>';
-    } catch(e) { el.textContent='Backup storage unavailable'; }
-  }
-  function downloadJSON(text,name) {
-    const url = URL.createObjectURL(new Blob([text],{type:'application/json'}));
-    const a=document.createElement('a'); a.href=url; a.download=name;
-    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-  }
-  async function downloadSnapshot(slot) {
-    const r=(await getBackupRecords()).find(x=>x.slot===slot);
-    if(r) downloadJSON(r.json,'sage-dialin-backup-'+new Date(r.savedAt).toISOString().replace(/[:.]/g,'-')+'.json');
-  }
-  async function restoreSnapshot(slot) {
-    const r=(await getBackupRecords()).find(x=>x.slot===slot);
-    if(!r || !confirm('Replace current shot history with this backup? Export current data first if needed.'))return;
-    try { const logs=JSON.parse(r.json); if(!Array.isArray(logs))throw Error('Invalid snapshot');
-      saveLogs(logs); renderHistory();renderChart();generatePrediction();showToast('Backup restored');
-    } catch(e) {alert('Unable to restore backup');}
-  }
-  function closeFirstBackupDialog() { document.getElementById('firstBackupDialog').style.display='none'; }
-  async function saveFirstExternalBackup() {
-    const logs=loadLogs();
-    const name='sage-dialin-first-backup.json';
-    const text=JSON.stringify(logs,null,2);
-    try {
-      const file=new File([text],name,{type:'application/json'});
-      if(navigator.canShare && navigator.canShare({files:[file]})) {
-        await navigator.share({files:[file],title:'Sage Dial-In backup'});
-      } else downloadJSON(text,name);
-    } catch(e) { if(e.name!=='AbortError')downloadJSON(text,name); }
-    closeFirstBackupDialog();
-  }
   function exportData() {
     const logs = loadLogs();
     const blob = new Blob([JSON.stringify(logs, null, 2)], { type: 'application/json' });
@@ -1414,7 +1399,7 @@
       try {
         const imported = JSON.parse(evt.target.result);
         if (Array.isArray(imported)) {
-          saveLogs(imported);
+          saveLogs(imported); saveRollingBackup(imported); markGithubDirtyAndSync();
           renderHistory();
           renderChart();
           generatePrediction();
@@ -1428,106 +1413,37 @@
     e.target.value = '';
   }
 
-  // GitHub settings and cloud backup: token is never included in exported shot data.
-  const GH_SETTINGS_KEY = 'sage_dialin_github_settings_v1';
-  const GH_SYNC_KEY = 'sage_dialin_github_synced_v1';
-  const GH_DIRTY_KEY = 'sage_dialin_github_dirty_v1';
-  let ghBusy = false, ghRetryTimer = null;
-  const getGH = () => { try { return Object.assign({token:'',owner:'',repo:'',path:'espresso-shots.json',auto:true},JSON.parse(localStorage.getItem(GH_SETTINGS_KEY)||'{}')); } catch(e) { return {token:'',owner:'',repo:'',path:'espresso-shots.json',auto:true}; } };
-  function ghConfigured(g=getGH()) { return !!(g.token && g.owner && g.repo && g.path); }
-  function loadGithubSettingsForm() {
-    const g=getGH();
-    document.getElementById('ghToken').value=g.token;
-    document.getElementById('ghOwner').value=g.owner;
-    document.getElementById('ghRepo').value=g.repo;
-    document.getElementById('ghPath').value=g.path;
-    document.getElementById('ghAuto').checked=g.auto;
-    ghStatus();
-  }
-  function ghStatus(msg) {
-    const el=document.getElementById('ghStatus');if(!el)return;
-    const last=localStorage.getItem(GH_SYNC_KEY);
-    el.textContent=msg || (!ghConfigured()?'Not configured':localStorage.getItem(GH_DIRTY_KEY)==='1'?'Changes pending cloud backup':last?'Last successful GitHub backup: '+new Date(last).toLocaleString('en-GB'):'Configured, no successful backup yet');
-  }
-  function saveGithubSettings() {
-    const g={token:document.getElementById('ghToken').value.trim(),owner:document.getElementById('ghOwner').value.trim(),repo:document.getElementById('ghRepo').value.trim(),path:document.getElementById('ghPath').value.trim()||'espresso-shots.json',auto:document.getElementById('ghAuto').checked};
-    if(g.owner && !/^[a-zA-Z0-9-]+$/.test(g.owner))return ghStatus('Invalid GitHub username');
-    if(g.repo && !/^[a-zA-Z0-9._-]+$/.test(g.repo))return ghStatus('Invalid repository name');
-    if(g.path.startsWith('/')||g.path.includes('..')||g.path.endsWith('/'))return ghStatus('Invalid repository file path');
-    localStorage.setItem(GH_SETTINGS_KEY,JSON.stringify(g));
-    localStorage.setItem(GH_DIRTY_KEY,'1');
-    ghStatus('Settings saved locally. Tap Back up now to test.');
-  }
-  function ghURL(g) { return 'https://api.github.com/repos/'+encodeURIComponent(g.owner)+'/'+encodeURIComponent(g.repo)+'/contents/'+g.path.split('/').map(encodeURIComponent).join('/'); }
-  function ghHeaders(g) { return {'Authorization':'Bearer '+g.token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}; }
-  async function ghFetch(url,options={}) {
-    const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),12000);
-    try{return await fetch(url,{...options,signal:controller.signal,cache:'no-store'});}finally{clearTimeout(timer);}
-  }
-  async function ghGet(g) {
-    const res=await ghFetch(ghURL(g),{headers:ghHeaders(g)});
-    if(res.status===404)return null;
-    if(!res.ok)throw Error('GitHub read failed ('+res.status+'): '+(await res.text()).slice(0,150));
-    const j=await res.json();
-    const bytes=Uint8Array.from(atob(j.content.replace(/\s/g,'')),c=>c.charCodeAt(0));
-    const data=JSON.parse(new TextDecoder().decode(bytes));
-    if(!data||!Array.isArray(data.shots))throw Error('Remote file is not a Sage backup');
-    return {sha:j.sha,data};
-  }
-  function base64UTF8(str) {const bytes=new TextEncoder().encode(str);let bin='';for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(bin);}
-  async function backupNow(quiet=false) {
-    const g=getGH();if(!ghConfigured(g)){if(!quiet)ghStatus('Save your GitHub settings first');return;}
-    if(ghBusy)return;
-    ghBusy=true;ghStatus('Backing up to GitHub…');
-    try {
-      const logs=loadLogs();
-      const shotFingerprint=JSON.stringify(logs);
-      const remote=await ghGet(g);
-      const lastSync=localStorage.getItem(GH_SYNC_KEY);
-      // Never silently replace a remote copy changed by another device.
-      if(remote && (!lastSync || remote.data.updatedAt!==lastSync) && !quiet) {
-        if(!confirm('GitHub has a different version. Overwrite it with this phone’s shot history?')) {ghStatus('Backup cancelled: remote copy kept');return;}
-      } else if(remote && (!lastSync || remote.data.updatedAt!==lastSync)) {
-        ghStatus('Conflict: GitHub has an unrecognised version. Use Load saved data or manually confirm Back up now.');return;
-      }
-      const updatedAt=new Date().toISOString();
-      const payload={format:'sage-dialin-v9',updatedAt,shots:logs};
-      const body={message:'Sage Dial-In backup '+updatedAt,content:base64UTF8(JSON.stringify(payload,null,2)),...(remote?{sha:remote.sha}:{})};
-      const res=await ghFetch(ghURL(g),{method:'PUT',headers:{...ghHeaders(g),'Content-Type':'application/json'},body:JSON.stringify(body)});
-      if(!res.ok)throw Error('GitHub write failed ('+res.status+'): '+(await res.text()).slice(0,150));
-      localStorage.setItem(GH_SYNC_KEY,updatedAt);
-      if(JSON.stringify(loadLogs())===shotFingerprint)localStorage.removeItem(GH_DIRTY_KEY);
-      ghStatus('Backed up successfully: '+new Date().toLocaleString('en-GB'));
-    } catch(e) {localStorage.setItem(GH_DIRTY_KEY,'1');ghStatus('Backup pending / failed: '+e.message);}
-    finally {ghBusy=false;}
-  }
-  function markGithubDirtyAndSync() {
-    localStorage.setItem(GH_DIRTY_KEY,'1');ghStatus();
-    const g=getGH();if(!ghConfigured(g)||!g.auto)return;
-    clearTimeout(ghRetryTimer);ghRetryTimer=setTimeout(()=>backupNow(true),500);
-  }
-  async function loadFromGithub() {
-    const g=getGH();if(!ghConfigured(g))return ghStatus('Save your GitHub settings first');
-    ghStatus('Loading saved data from GitHub…');
-    try {
-      const remote=await ghGet(g);if(!remote)return ghStatus('No backup found at that path');
-      if(!confirm('Replace ALL current shot history with '+remote.data.shots.length+' shots from GitHub?'))return ghStatus('Restore cancelled');
-      saveLogs(remote.data.shots);
-      await saveRollingBackup(remote.data.shots);
-      localStorage.setItem(GH_SYNC_KEY,remote.data.updatedAt);
-      localStorage.removeItem(GH_DIRTY_KEY);
-      renderHistory();renderChart();generatePrediction();updateHeaderCount();
-      ghStatus('Loaded '+remote.data.shots.length+' shots from GitHub');
-    } catch(e) {ghStatus('Restore failed: '+e.message);}
-  }
-  function retryGithub() {const g=getGH();if(ghConfigured(g)&&g.auto&&localStorage.getItem(GH_DIRTY_KEY)==='1')backupNow(true);}
-  window.addEventListener('online',retryGithub);
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')retryGithub();});
-  if ('serviceWorker' in navigator && location.protocol==='https:') window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(console.warn));
+  const GH_KEY='sage_dialin_github_settings_v1',GH_SYNC='sage_dialin_github_synced_v1',GH_DIRTY='sage_dialin_github_dirty_v1';
+  let ghBusy=false,ghTimer=null;
+  function ghConfig(){try{return {token:'',owner:'',repo:'',path:'espresso-shots.json',auto:true,...JSON.parse(localStorage.getItem(GH_KEY)||'{}')};}catch(e){return {token:'',owner:'',repo:'',path:'espresso-shots.json',auto:true};}}
+  function ghReady(g=ghConfig()){return !!(g.token&&g.owner&&g.repo&&g.path);}
+  function ghStatus(msg){const el=document.getElementById('ghStatus');if(!el)return;const t=localStorage.getItem(GH_SYNC);el.textContent=msg||(!ghReady()?'Not configured':localStorage.getItem(GH_DIRTY)==='1'?'Backup pending':t?'Last backup: '+new Date(t).toLocaleString('en-GB'):'Ready for first backup');}
+  function loadGithubSettingsForm(){const g=ghConfig();for(const [id,v] of [['ghToken',g.token],['ghOwner',g.owner],['ghRepo',g.repo],['ghPath',g.path]])document.getElementById(id).value=v;document.getElementById('ghAuto').checked=!!g.auto;ghStatus();}
+  function saveGithubSettings(){const g={token:document.getElementById('ghToken').value.trim(),owner:document.getElementById('ghOwner').value.trim(),repo:document.getElementById('ghRepo').value.trim(),path:document.getElementById('ghPath').value.trim()||'espresso-shots.json',auto:document.getElementById('ghAuto').checked};if(!/^[a-zA-Z0-9-]+$/.test(g.owner)||!/^[a-zA-Z0-9._-]+$/.test(g.repo)||g.path.startsWith('/')||g.path.includes('..'))return ghStatus('Check username, repository and path');localStorage.setItem(GH_KEY,JSON.stringify(g));localStorage.removeItem(GH_SYNC);localStorage.setItem(GH_DIRTY,'1');ghStatus('Settings saved. Tap Back up now to test.');}
+  function ghURL(g){return 'https://api.github.com/repos/'+encodeURIComponent(g.owner)+'/'+encodeURIComponent(g.repo)+'/contents/'+g.path.split('/').map(encodeURIComponent).join('/');}
+  function ghHeaders(g){return {Authorization:'Bearer '+g.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};}
+  async function ghFetch(url,opt={}){const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);try{return await fetch(url,{...opt,signal:c.signal,cache:'no-store'});}finally{clearTimeout(t);}}
+  async function ghGet(g){const r=await ghFetch(ghURL(g),{headers:ghHeaders(g)});if(r.status===404)return null;if(!r.ok)throw Error('GitHub read HTTP '+r.status);const j=await r.json(),bytes=Uint8Array.from(atob(j.content.replace(/\s/g,'')),c=>c.charCodeAt(0)),data=JSON.parse(new TextDecoder().decode(bytes));if(!data||!Array.isArray(data.shots))throw Error('Unexpected backup format');return {sha:j.sha,data};}
+  function b64(str){const b=new TextEncoder().encode(str);let x='';for(let i=0;i<b.length;i+=8192)x+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(x);}
+  async function backupNow(quiet=false){const g=ghConfig();if(!ghReady(g)){if(!quiet)ghStatus('Save GitHub settings first');return;}if(ghBusy)return;ghBusy=true;ghStatus('Backing up…');try{const shots=loadLogs(),snapshot=JSON.stringify(shots),remote=await ghGet(g),last=localStorage.getItem(GH_SYNC);if(remote&&(!last||remote.data.updatedAt!==last)){if(quiet){ghStatus('Remote backup differs; use manual Back up now or Load saved data');return;}if(!confirm('GitHub has a different backup. Overwrite it with this phone’s data?'))return ghStatus('Cancelled');}const stamp=new Date().toISOString(),payload={format:'sage-dialin-v10',updatedAt:stamp,shots},body={message:'Sage Dial-In backup '+stamp,content:b64(JSON.stringify(payload,null,2)),...(remote?{sha:remote.sha}:{})},r=await ghFetch(ghURL(g),{method:'PUT',headers:{...ghHeaders(g),'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw Error('GitHub write HTTP '+r.status);localStorage.setItem(GH_SYNC,stamp);if(JSON.stringify(loadLogs())===snapshot)localStorage.removeItem(GH_DIRTY);ghStatus('Backed up successfully: '+new Date().toLocaleString('en-GB'));}catch(e){localStorage.setItem(GH_DIRTY,'1');ghStatus('Backup failed / pending: '+e.message);}finally{ghBusy=false;}}
+  function markGithubDirtyAndSync(){localStorage.setItem(GH_DIRTY,'1');ghStatus();const g=ghConfig();if(!ghReady(g)||!g.auto)return;clearTimeout(ghTimer);ghTimer=setTimeout(()=>backupNow(true),800);}
+  async function loadFromGithub(){const g=ghConfig();if(!ghReady(g))return ghStatus('Save settings first');ghStatus('Loading…');try{const r=await ghGet(g);if(!r)return ghStatus('No backup found');if(!confirm('Replace current history with '+r.data.shots.length+' GitHub shots?'))return ghStatus('Cancelled');saveLogs(r.data.shots);await saveRollingBackup(r.data.shots);localStorage.setItem(GH_SYNC,r.data.updatedAt);localStorage.removeItem(GH_DIRTY);renderHistory();renderChart();generatePrediction();ghStatus('Loaded '+r.data.shots.length+' shots');}catch(e){ghStatus('Load failed: '+e.message);}}
+  const DB_NAME='sage_dialin_rolling_v10';
+  function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,1);r.onupgradeneeded=()=>r.result.createObjectStore('snapshots',{keyPath:'slot'});r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
+  async function readBackups(){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction('snapshots','readonly'),r=tx.objectStore('snapshots').getAll();r.onsuccess=()=>resolve(r.result.sort((a,b)=>b.savedAt-a.savedAt));r.onerror=()=>reject(r.error);tx.oncomplete=()=>db.close();});}
+  async function saveRollingBackup(logs){try{const db=await openDB();await new Promise((resolve,reject)=>{const tx=db.transaction('snapshots','readwrite'),st=tx.objectStore('snapshots'),r=st.getAll();r.onsuccess=()=>{const all=r.result.sort((a,b)=>a.savedAt-b.savedAt);st.put({slot:all.length<3?all.length:all[0].slot,savedAt:Date.now(),json:JSON.stringify(logs),shots:logs.length});};tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});db.close();renderBackupControls();}catch(e){console.warn('Local backup failed',e);}}
+  async function renderBackupControls(){const el=document.getElementById('backupSlots');if(!el)return;try{const all=await readBackups();el.innerHTML=all.length?all.map(x=>`<div class="shot-item">${new Date(x.savedAt).toLocaleString('en-GB')} · ${x.shots} shots <button type="button" class="secondary" onclick="restoreSnapshot(${x.slot})">Restore</button></div>`).join(''):'No backups yet.';}catch(e){el.textContent='Backup unavailable';}}
+  async function restoreSnapshot(slot){const x=(await readBackups()).find(x=>x.slot===slot);if(!x||!confirm('Replace local shots with this snapshot?'))return;saveLogs(JSON.parse(x.json));markGithubDirtyAndSync();renderHistory();renderChart();generatePrediction();showToast('Backup restored');}
+  function retryGitHub(){const g=ghConfig();if(g.auto&&ghReady(g)&&localStorage.getItem(GH_DIRTY)==='1')backupNow(true);}
+  window.addEventListener('online',retryGitHub);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')retryGitHub();});
+  if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(console.warn));
+
   // Initialize
   updateHeaderCount();
   loadGithubSettingsForm();
-  retryGithub();
+  renderRoastRatioSettings();
+  syncRoastRatiosToForms();
+  retryGitHub();
   generatePrediction();
   renderHistory();
   renderChart();
