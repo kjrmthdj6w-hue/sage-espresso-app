@@ -433,7 +433,7 @@
     -webkit-backdrop-filter: blur(12px);
     border-top: 1px solid var(--border);
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     z-index: 100;
   }
   .nav-btn {
@@ -462,6 +462,10 @@
     font-size: 1.25rem;
     line-height: 1;
   }
+
+  /* Approved Recipes */
+  .roaster-heading { margin: 16px 0 8px; font-size: 0.95rem; color: var(--accent); overflow-wrap: anywhere; }
+  .roaster-heading:first-child { margin-top: 0; }
 
   /* Toast Notification */
   .toast {
@@ -666,7 +670,28 @@
       </div>
     </div>
   </div>
-  <div id="tab-settings" class="tab-view"><div class="card"><div class="card-title">GitHub Cloud Backup</div><p class="hint">Use a private repository and a fine-grained token restricted to Contents: Read and write.</p><div class="form-group"><label for="ghToken">Personal access token</label><input type="password" id="ghToken" autocomplete="off" autocapitalize="off" placeholder="github_pat_…"></div><div class="row-2"><div class="form-group"><label for="ghOwner">GitHub username</label><input id="ghOwner" autocapitalize="off" autocorrect="off"></div><div class="form-group"><label for="ghRepo">Repository name</label><input id="ghRepo" autocapitalize="off" autocorrect="off"></div></div><div class="form-group"><label for="ghPath">File path in repo</label><input id="ghPath" autocapitalize="off" autocorrect="off" placeholder="espresso-shots.json"></div><label style="display:flex;align-items:center;gap:10px;margin:14px 0"><input type="checkbox" id="ghAuto" checked>Automatic backup after each shot</label><button type="button" onclick="saveGithubSettings()">Save Settings</button><div class="row-2" style="margin-top:10px"><button type="button" class="secondary" onclick="backupNow(false)">Back up now</button><button type="button" class="secondary" onclick="loadFromGithub()">Load saved data</button></div><p id="ghStatus" role="status" aria-live="polite" class="hint" style="margin-top:12px">Not configured</p><p class="hint">Your token is stored locally on this iPhone, not in the GitHub JSON. Keep it secret.</p></div><div class="card" id="ratioSettingsCard">
+  <div id="tab-approved" class="tab-view">
+    <div class="card">
+      <div class="card-title">
+        <span>Approved Recipes</span>
+        <span class="hint" id="approvedCount"></span>
+      </div>
+      <p class="hint" id="approvedIntro"></p>
+      <div id="approvedContainer"></div>
+    </div>
+  </div>
+
+  <div id="tab-settings" class="tab-view"><div class="card">
+  <div class="card-title">Shot time window</div>
+  <p class="hint">Shots inside this window (including both ends) are approved. The timer, history, graphs and recommendations use it too.</p>
+  <div class="row-2">
+    <div class="form-group"><label for="windowMin">From (seconds)</label><input id="windowMin" type="number" inputmode="decimal" min="5" max="90" step="0.1"></div>
+    <div class="form-group"><label for="windowMax">To (seconds)</label><input id="windowMax" type="number" inputmode="decimal" min="5" max="90" step="0.1"></div>
+  </div>
+  <button type="button" onclick="saveShotWindow()">Save Time Window</button>
+  <button type="button" class="secondary" style="margin-top:8px" onclick="resetShotWindow()">Restore 25.0–30.0s</button>
+  <p class="hint" id="windowStatus" role="status" aria-live="polite"></p>
+</div><div class="card"><div class="card-title">GitHub Cloud Backup</div><p class="hint">Use a private repository and a fine-grained token restricted to Contents: Read and write.</p><div class="form-group"><label for="ghToken">Personal access token</label><input type="password" id="ghToken" autocomplete="off" autocapitalize="off" placeholder="github_pat_…"></div><div class="row-2"><div class="form-group"><label for="ghOwner">GitHub username</label><input id="ghOwner" autocapitalize="off" autocorrect="off"></div><div class="form-group"><label for="ghRepo">Repository name</label><input id="ghRepo" autocapitalize="off" autocorrect="off"></div></div><div class="form-group"><label for="ghPath">File path in repo</label><input id="ghPath" autocapitalize="off" autocorrect="off" placeholder="espresso-shots.json"></div><label style="display:flex;align-items:center;gap:10px;margin:14px 0"><input type="checkbox" id="ghAuto" checked>Automatic backup after each shot</label><button type="button" onclick="saveGithubSettings()">Save Settings</button><div class="row-2" style="margin-top:10px"><button type="button" class="secondary" onclick="backupNow(false)">Back up now</button><button type="button" class="secondary" onclick="loadFromGithub()">Load saved data</button></div><p id="ghStatus" role="status" aria-live="polite" class="hint" style="margin-top:12px">Not configured</p><p class="hint">Your token is stored locally on this iPhone, not in the GitHub JSON. Keep it secret.</p></div><div class="card" id="ratioSettingsCard">
   <div class="card-title">Extraction ratios by roast</div>
   <p class="hint">Choose a roast level, edit its extraction ratio (1:X), and save. The same saved ratio is used on Timer &amp; Log and Recommend. Existing logged shots are unchanged.</p>
   <div id="roastRatioFields">
@@ -703,6 +728,10 @@
   <button type="button" class="nav-btn" id="nav-history" onclick="switchTab('history')">
     <span class="nav-icon">&#128200;</span>
     <span>History &amp; Graph</span>
+  </button>
+  <button type="button" class="nav-btn" id="nav-approved" onclick="switchTab('approved')">
+    <span class="nav-icon">&#9989;</span>
+    <span>Approved</span>
   </button>
   <button type="button" class="nav-btn" id="nav-settings" onclick="switchTab('settings')"><span class="nav-icon">⚙</span><span>Settings</span></button>
 </nav>
@@ -780,6 +809,121 @@
     'Dark': 4
   };
 
+  // --- SHOT TIME WINDOW ---
+  const WINDOW_STORAGE_KEY = 'sage_dialin_shot_window_v1';
+  const DEFAULT_WINDOW = { min: 25, max: 30 };
+
+  function validWindow(w) {
+    return !!w && Number.isFinite(w.min) && Number.isFinite(w.max) && w.min >= 5 && w.max <= 90 && w.min < w.max;
+  }
+  function loadShotWindow() {
+    try {
+      const w = JSON.parse(localStorage.getItem(WINDOW_STORAGE_KEY));
+      if (validWindow(w)) return w;
+    } catch (e) {}
+    return { ...DEFAULT_WINDOW };
+  }
+  let shotWindow = loadShotWindow();
+
+  function inWindow(time) { return time >= shotWindow.min && time <= shotWindow.max; }
+  function windowLabel() { return `${shotWindow.min.toFixed(1)}–${shotWindow.max.toFixed(1)}s`; }
+  function timerScale() { return Math.max(40, shotWindow.max + 10); }
+  function idleTimerText() { return `Aim for <strong>${windowLabel()}</strong> • Auto-fills time below`; }
+
+  function applyShotWindow() {
+    document.getElementById('windowMin').value = shotWindow.min.toFixed(1);
+    document.getElementById('windowMax').value = shotWindow.max.toFixed(1);
+    const zone = document.querySelector('.progress-sweet-zone');
+    zone.style.left = `${shotWindow.min / timerScale() * 100}%`;
+    zone.style.width = `${(shotWindow.max - shotWindow.min) / timerScale() * 100}%`;
+    const elapsed = elapsedBeforePause + (timerRunning ? (performance.now() - timerStartTime) / 1000 : 0);
+    updateTimerUI(elapsed);
+    if (!timerRunning && elapsed === 0) document.getElementById('timerStatus').innerHTML = idleTimerText();
+    generatePrediction();
+    renderHistory();
+    renderChart();
+    renderApproved();
+  }
+  function saveShotWindow() {
+    const read = id => Math.round(parseFloat(document.getElementById(id).value) * 10) / 10;
+    const w = { min: read('windowMin'), max: read('windowMax') };
+    const status = document.getElementById('windowStatus');
+    if (!validWindow(w)) {
+      status.textContent = 'Enter times from 5 to 90 seconds, with "From" lower than "To".';
+      return;
+    }
+    shotWindow = w;
+    localStorage.setItem(WINDOW_STORAGE_KEY, JSON.stringify(w));
+    applyShotWindow();
+    status.textContent = `Saved: ${windowLabel()}.`;
+  }
+  function resetShotWindow() {
+    shotWindow = { ...DEFAULT_WINDOW };
+    localStorage.removeItem(WINDOW_STORAGE_KEY);
+    applyShotWindow();
+    document.getElementById('windowStatus').textContent = `Restored: ${windowLabel()}.`;
+  }
+
+  // --- APPROVED RECIPES ---
+  // Built from the shot log: the newest in-window shot for each roaster + coffee.
+  function getApprovedRecipes() {
+    const recipes = new Map();
+    loadLogs()
+      .filter(s => inWindow(s.time))
+      .sort((a, b) => b.id - a.id)
+      .forEach(s => {
+        const key = JSON.stringify([s.roaster.trim().toLowerCase(), s.coffee.trim().toLowerCase()]);
+        if (recipes.has(key)) recipes.get(key).count++;
+        else recipes.set(key, { shot: s, count: 1 });
+      });
+    return [...recipes.values()].sort((a, b) =>
+      a.shot.roaster.localeCompare(b.shot.roaster, 'en', { sensitivity: 'base' }) ||
+      a.shot.coffee.localeCompare(b.shot.coffee, 'en', { sensitivity: 'base' }));
+  }
+
+  function renderApproved() {
+    const recipes = getApprovedRecipes();
+    const container = document.getElementById('approvedContainer');
+    document.getElementById('approvedCount').textContent = `${recipes.length} recipe${recipes.length === 1 ? '' : 's'}`;
+    document.getElementById('approvedIntro').textContent = `Your latest ${windowLabel()} shot for each coffee, added automatically.`;
+    if (!recipes.length) {
+      container.innerHTML = `<div style="text-align:center; color:var(--muted); padding:24px 10px; font-size:0.9rem;">No approved recipes yet. Save a shot timed ${windowLabel()} and it will appear here.</div>`;
+      return;
+    }
+    let lastRoaster = null;
+    container.innerHTML = recipes.map(({ shot: s, count }) => {
+      const roasterKey = s.roaster.trim().toLowerCase();
+      const heading = roasterKey === lastRoaster ? '' : `<h3 class="roaster-heading">${escapeHtml(s.roaster)}</h3>`;
+      lastRoaster = roasterKey;
+      const ratio = s.ratio || 2.0;
+      return `${heading}
+        <div class="shot-item">
+          <div class="shot-item-top">
+            <div>
+              <div class="shot-bean">${escapeHtml(s.coffee)}</div>
+              <div class="shot-meta">${escapeHtml(s.roast)} Roast &bull; ${escapeHtml(s.date)} &bull; ${count} shot${count === 1 ? '' : 's'} in window</div>
+            </div>
+          </div>
+          <div class="shot-stats-grid">
+            <div class="s-stat"><div class="v">${s.grind}</div><div class="l">Grind</div></div>
+            <div class="s-stat"><div class="v">${s.dose.toFixed(1)}g</div><div class="l">In</div></div>
+            <div class="s-stat"><div class="v">${(s.dose * ratio).toFixed(1)}g</div><div class="l">1:${ratio.toFixed(2)}</div></div>
+            <div class="s-stat"><div class="v">${s.time.toFixed(1)}s</div><div class="l">Time</div></div>
+          </div>
+          <button type="button" class="secondary" onclick="useRecipe(${Number(s.id)})">Use Recipe</button>
+        </div>`;
+    }).join('');
+  }
+
+  function useRecipe(id) {
+    const s = loadLogs().find(item => item.id === id);
+    if (!s) return;
+    reuseShot(id);
+    // Keep the ratio the shot was approved at, even if the roast default has changed since.
+    document.getElementById('logRatio').value = (s.ratio || 2.0).toFixed(2);
+    updateTargetOut();
+  }
+
   let lastPrediction = null;
 
   // --- NAVIGATION & TOAST ---
@@ -790,7 +934,9 @@
     document.getElementById(`tab-${tabName}`).classList.add('active');
     document.getElementById(`nav-${tabName}`).classList.add('active');
 
-    if (tabName === 'history') {
+    if (tabName === 'approved') {
+      renderApproved();
+    } else if (tabName === 'history') {
       renderHistory();
       renderChart();
     } else if (tabName === 'predict') {
@@ -825,21 +971,21 @@
     const status = document.getElementById('timerStatus');
 
     display.textContent = formatSeconds(elapsedSec);
-    const pct = Math.min(100, (elapsedSec / 40) * 100);
+    const pct = Math.min(100, (elapsedSec / timerScale()) * 100);
     progress.style.width = `${pct}%`;
 
     display.classList.remove('in-zone', 'over-zone');
-    if (elapsedSec >= 25.0 && elapsedSec <= 30.0) {
+    if (inWindow(elapsedSec)) {
       display.classList.add('in-zone');
       progress.style.backgroundColor = 'var(--success)';
-      if (timerRunning) status.innerHTML = '<strong>In 25–30s sweet spot!</strong> Stop 2–3g early.';
-    } else if (elapsedSec > 30.0) {
+      if (timerRunning) status.innerHTML = `<strong>In ${windowLabel()} sweet spot!</strong> Stop 2–3g early.`;
+    } else if (elapsedSec > shotWindow.max) {
       display.classList.add('over-zone');
       progress.style.backgroundColor = 'var(--warn)';
-      if (timerRunning) status.innerHTML = 'Past 30s — next shot may need a <strong>coarser</strong> grind.';
+      if (timerRunning) status.innerHTML = `Past ${shotWindow.max.toFixed(1)}s — next shot may need a <strong>coarser</strong> grind.`;
     } else {
       progress.style.backgroundColor = 'var(--accent)';
-      if (timerRunning) status.innerHTML = 'Pulling... target <strong>25.0s – 30.0s</strong>.';
+      if (timerRunning) status.innerHTML = `Pulling... target <strong>${windowLabel()}</strong>.`;
     }
   }
 
@@ -882,7 +1028,7 @@
     const status = document.getElementById('timerStatus');
     btn.textContent = 'Start';
     btn.className = 'btn-start';
-    status.innerHTML = 'Aim for <strong>25.0s – 30.0s</strong> • Auto-fills time below';
+    status.innerHTML = idleTimerText();
   }
 
   document.addEventListener('keydown', function(e) {
@@ -909,6 +1055,7 @@
   function saveLogs(logs) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(logs));
     updateHeaderCount();
+    renderApproved();
   }
 
   function updateHeaderCount() {
@@ -983,6 +1130,7 @@
     if (confirm('Delete all saved shot logs? This resets what the app has learned.')) {
       localStorage.removeItem(STORAGE_KEY); saveRollingBackup([]); markGithubDirtyAndSync();
       updateHeaderCount();
+      renderApproved();
       renderHistory();
       renderChart();
       generatePrediction();
@@ -991,7 +1139,7 @@
   }
 
   function inferIdealGrindForShot(shot, targetRatio) {
-    const TARGET_TIME = 27.5;
+    const TARGET_TIME = (shotWindow.min + shotWindow.max) / 2;
     const SEC_PER_STEP = 2.7;
     const timeError = shot.time - TARGET_TIME;
     const idealAtLoggedRatio = shot.grind + (timeError / SEC_PER_STEP);
@@ -1052,7 +1200,7 @@
       }
 
       let w = roastDist === 0 ? 1.0 : (roastDist === 1 ? 0.4 : 0.15);
-      if (shot.time >= 24 && shot.time <= 31) w *= 1.3;
+      if (shot.time >= shotWindow.min - 1 && shot.time <= shotWindow.max + 1) w *= 1.3;
       if (isSameRoaster) w *= 1.8;
       if (isSameCoffee) w *= 2.5;
       w *= Math.pow(0.96, idx);
@@ -1087,7 +1235,7 @@
       } else if (exactRoastMatches >= 3) {
         confText = `Learned (${logs.length} shots)`;
         confClass = 'conf-high';
-        reasoning = `Calibrated from ${exactRoastMatches} ${roast.toLowerCase()}-roast shots (${logs.length} total logs) for 1:${targetRatio.toFixed(2)} in 25–30s.`;
+        reasoning = `Calibrated from ${exactRoastMatches} ${roast.toLowerCase()}-roast shots (${logs.length} total logs) for 1:${targetRatio.toFixed(2)} in ${windowLabel()}.`;
       } else {
         confText = `Learning (${logs.length} shot${logs.length === 1 ? '' : 's'})`;
         confClass = 'conf-med';
@@ -1133,8 +1281,8 @@
     const container = document.getElementById('shotListContainer');
     const sweetStats = document.getElementById('sweetStats');
 
-    const sweetCount = logs.filter(s => s.time >= 25 && s.time <= 30).length;
-    sweetStats.textContent = `${sweetCount}/${logs.length} in 25–30s zone`;
+    const sweetCount = logs.filter(s => inWindow(s.time)).length;
+    sweetStats.textContent = `${sweetCount}/${logs.length} in ${windowLabel()} zone`;
 
     if (logs.length === 0) {
       container.innerHTML = `<div style="text-align:center; color:var(--muted); padding:24px 10px; font-size:0.9rem;">No shots logged yet. Pull a shot on the Timer &amp; Log tab to start building your history!</div>`;
@@ -1144,9 +1292,9 @@
     container.innerHTML = logs.map(s => {
       const ratio = s.ratio || 2.0;
       const targetOut = s.dose * ratio;
-      let pill = '<span class="status-pill st-sweet">Sweet Spot (25–30s)</span>';
-      if (s.time < 25) pill = '<span class="status-pill st-fast">Too Fast &rarr; Go Finer</span>';
-      else if (s.time > 30) pill = '<span class="status-pill st-slow">Too Slow &rarr; Go Coarser</span>';
+      let pill = `<span class="status-pill st-sweet">Sweet Spot (${windowLabel()})</span>`;
+      if (s.time < shotWindow.min) pill = '<span class="status-pill st-fast">Too Fast &rarr; Go Finer</span>';
+      else if (s.time > shotWindow.max) pill = '<span class="status-pill st-slow">Too Slow &rarr; Go Coarser</span>';
 
       return `
         <div class="shot-item">
@@ -1209,14 +1357,14 @@
       // Chronological order (oldest -> newest)
       const ordered = [...logs].reverse();
       const times = ordered.map(s => s.time);
-      const minT = Math.max(5, Math.floor(Math.min(18, ...times) - 2));
-      const maxT = Math.min(70, Math.ceil(Math.max(36, ...times) + 2));
+      const minT = Math.max(5, Math.floor(Math.min(18, shotWindow.min - 7, ...times) - 2));
+      const maxT = Math.min(70, Math.ceil(Math.max(36, shotWindow.max + 6, ...times) + 2));
 
       const yScale = t => padT + plotH - ((t - minT) / (maxT - minT)) * plotH;
       const xScale = i => ordered.length === 1 ? padL + plotW / 2 : padL + (i / (ordered.length - 1)) * plotW;
 
-      const y25 = yScale(25);
-      const y30 = yScale(30);
+      const y25 = yScale(shotWindow.min);
+      const y30 = yScale(shotWindow.max);
 
       let pointsStr = '';
       let circles = '';
@@ -1224,12 +1372,12 @@
         const x = xScale(i);
         const y = yScale(s.time);
         pointsStr += `${x.toFixed(1)},${y.toFixed(1)} `;
-        const color = (s.time >= 25 && s.time <= 30) ? '#2e7d32' : (s.time < 25 ? '#1565c0' : '#c76b00');
+        const color = inWindow(s.time) ? '#2e7d32' : (s.time < shotWindow.min ? '#1565c0' : '#c76b00');
         circles += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5.5" fill="${color}" stroke="#fff" stroke-width="1.5"/>`;
         circles += `<text x="${x.toFixed(1)}" y="${(y - 9).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#241e1a">${s.time.toFixed(0)}s</text>`;
       });
 
-      const yTicks = [minT, 25, 30, maxT].filter((v, idx, arr) => arr.indexOf(v) === idx);
+      const yTicks = [minT, shotWindow.min, shotWindow.max, maxT].filter((v, idx, arr) => arr.indexOf(v) === idx);
       const gridLines = yTicks.map(v => {
         const y = yScale(v);
         return `
@@ -1249,28 +1397,28 @@
       `;
 
       legend.innerHTML = `
-        <span class="legend-item"><span class="dot" style="background:#2e7d32;"></span>Sweet Spot (25–30s)</span>
-        <span class="legend-item"><span class="dot" style="background:#1565c0;"></span>Too Fast (&lt;25s)</span>
-        <span class="legend-item"><span class="dot" style="background:#c76b00;"></span>Too Slow (&gt;30s)</span>
+        <span class="legend-item"><span class="dot" style="background:#2e7d32;"></span>Sweet Spot (${windowLabel()})</span>
+        <span class="legend-item"><span class="dot" style="background:#1565c0;"></span>Too Fast (&lt;${shotWindow.min.toFixed(1)}s)</span>
+        <span class="legend-item"><span class="dot" style="background:#c76b00;"></span>Too Slow (&gt;${shotWindow.max.toFixed(1)}s)</span>
       `;
     } else if (mode === 'grindVsTime') {
       const grinds = logs.map(s => s.grind);
       const times = logs.map(s => s.time);
       const minG = Math.max(1, Math.min(...grinds) - 2);
       const maxG = Math.min(30, Math.max(...grinds) + 2);
-      const minT = Math.max(5, Math.floor(Math.min(18, ...times) - 2));
-      const maxT = Math.min(70, Math.ceil(Math.max(36, ...times) + 2));
+      const minT = Math.max(5, Math.floor(Math.min(18, shotWindow.min - 7, ...times) - 2));
+      const maxT = Math.min(70, Math.ceil(Math.max(36, shotWindow.max + 6, ...times) + 2));
 
       const xScale = g => maxG === minG ? padL + plotW / 2 : padL + ((g - minG) / (maxG - minG)) * plotW;
       const yScale = t => padT + plotH - ((t - minT) / (maxT - minT)) * plotH;
 
-      const y25 = yScale(25);
-      const y30 = yScale(30);
+      const y25 = yScale(shotWindow.min);
+      const y30 = yScale(shotWindow.max);
 
       const dots = logs.map(s => {
         const x = xScale(s.grind);
         const y = yScale(s.time);
-        const color = (s.time >= 25 && s.time <= 30) ? '#2e7d32' : (s.time < 25 ? '#1565c0' : '#c76b00');
+        const color = inWindow(s.time) ? '#2e7d32' : (s.time < shotWindow.min ? '#1565c0' : '#c76b00');
         return `
           <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6" fill="${color}" opacity="0.88" stroke="#fff" stroke-width="1.5"/>
           <text x="${x.toFixed(1)}" y="${(y - 8).toFixed(1)}" text-anchor="middle" font-size="9.5" fill="#241e1a">G${s.grind}</text>
@@ -1288,7 +1436,7 @@
         `;
       }).join('');
 
-      const yTicks = [minT, 25, 30, maxT].filter((v, idx, arr) => arr.indexOf(v) === idx);
+      const yTicks = [minT, shotWindow.min, shotWindow.max, maxT].filter((v, idx, arr) => arr.indexOf(v) === idx);
       const yGrid = yTicks.map(v => {
         const y = yScale(v);
         return `
@@ -1308,7 +1456,7 @@
       `;
 
       legend.innerHTML = `
-        <span class="legend-item"><span class="dot" style="background:#2e7d32;"></span>25–30s Target Band</span>
+        <span class="legend-item"><span class="dot" style="background:#2e7d32;"></span>${windowLabel()} Target Band</span>
         <span class="legend-item">Lower number = Finer (Slower shot)</span>
       `;
     } else if (mode === 'roastGrind') {
@@ -1322,7 +1470,7 @@
         logs.forEach((shot, idx) => {
           const dist = Math.abs(ROAST_INDEX[shot.roast] - ROAST_INDEX[r]);
           let w = dist === 0 ? 1.0 : (dist === 1 ? 0.4 : 0.15);
-          if (shot.time >= 24 && shot.time <= 31) w *= 1.3;
+          if (shot.time >= shotWindow.min - 1 && shot.time <= shotWindow.max + 1) w *= 1.3;
           w *= Math.pow(0.96, idx);
           const ideal = inferIdealGrindForShot(shot, prior.ratio);
           const shift = prior.grind - ROAST_PRIORS[shot.roast].grind;
@@ -1443,6 +1591,7 @@
   loadGithubSettingsForm();
   renderRoastRatioSettings();
   syncRoastRatiosToForms();
+  applyShotWindow();
   retryGitHub();
   generatePrediction();
   renderHistory();
